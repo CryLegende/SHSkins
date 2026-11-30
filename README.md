@@ -35,8 +35,6 @@ Le skin appliqué (ou celui déjà porté par une connexion premium) est enregis
 
 La cape se choisit sur le profil du site (carte « Ma cape », plugin skyhandsite) : celle du compte Minecraft (défaut), aucune, ou une cape officielle. MineSkin ne pose une cape que si la clé y a droit (offre Basic ou plus) : SHSkins relit toutes les heures les capes autorisées (`/v2/me/capes`), et sans offre payante les skins du site restent sans cape.
 
-Un dossier `plugins/shskins/playerdata/` laissé par une ancienne version (un fichier par joueur) est repris dans la base au premier démarrage, sans écraser un skin plus récent, puis renommé `playerdata-importe`.
-
 ## Skins des joueurs hors ligne (serveurs)
 
 Au démarrage, SHSkins lit toute la table `shskins_skins`, puis toutes les `rafraichissement-secondes` les lignes écrites depuis. Un joueur qui rejoint le serveur est pris tel quel depuis son profil. Les recherches se font en mémoire : elles répondent tout de suite, depuis n'importe quel thread.

@@ -64,8 +64,6 @@ public final class SHSkins {
         SkinDatabase database = new SkinDatabase(pluginConfig.getDatabase(), logger);
         database.check();
         this.skinStorage = new SkinStorage(database, logger);
-        // Versions 2.x : un fichier par joueur dans playerdata/, repris une fois dans la base
-        skinStorage.importLegacyFiles(dataFolder);
         HttpClient httpClient = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(5))
