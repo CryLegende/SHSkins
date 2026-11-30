@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit;
     id = "shskins",
     name = "SHSkins",
     version = SHSkins.VERSION,
-    description = "Skins SkyHand : applique le skin a la connexion et le garde pour les serveurs",
+    description = "Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne).",
     authors = {"Cry_Legende"}
 )
 public final class SHSkins {

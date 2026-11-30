@@ -4,9 +4,9 @@
 
 # SHSkins
 
-*Les skins SkyHand, de la connexion aux têtes des joueurs hors ligne*
+*Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne).*
 
-<img src="https://img.shields.io/badge/Velocity-3.5.1-f2a900?style=for-the-badge" alt="Velocity 3.5.1"> <img src="https://img.shields.io/badge/Paper-26.3-3a6ee8?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Proxy%20%2B%20serveurs-3aa655?style=for-the-badge" alt="SkyHand Proxy + serveurs">
+<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Velocity-3.5.1-f2a900?style=for-the-badge" alt="Velocity 3.5.1"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale%20%C2%B7%20Proxy-3aa655?style=for-the-badge" alt="SkyHand Opale · Proxy">
 
 </div>
 
@@ -14,12 +14,14 @@
 
 ## Présentation
 
+Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne).
+
 SHSkins gère les skins de tout le réseau. Un seul jar, qui se pose sur le proxy et sur les serveurs Paper :
 
 - **proxy (Velocity)** : choisit le skin de chaque joueur à sa connexion, le lui applique et l'enregistre dans MariaDB ;
 - **serveurs (Paper)** : gardent en mémoire le skin de tous les joueurs et le donnent aux autres plugins (API) et aux menus (placeholders), y compris pour les joueurs hors ligne.
 
-Utilisé sur : **Proxy**, **Opale**.
+Utilisé sur : **Opale · Proxy**.
 
 ## Skins et capes (proxy)
 
@@ -33,7 +35,7 @@ Le skin appliqué (ou celui déjà porté par une connexion premium) est enregis
 
 La cape se choisit sur le profil du site (carte « Ma cape », plugin skyhandsite) : celle du compte Minecraft (défaut), aucune, ou une cape officielle. MineSkin ne pose une cape que si la clé y a droit (offre Basic ou plus) : SHSkins relit toutes les heures les capes autorisées (`/v2/me/capes`), et sans offre payante les skins du site restent sans cape.
 
-Les versions 2.x gardaient un fichier par joueur dans `plugins/shskins/playerdata/` : au premier démarrage de la 3.0, ces fichiers sont repris dans la base (sans écraser un skin plus récent) et le dossier est renommé `playerdata-importe`.
+Un dossier `plugins/shskins/playerdata/` laissé par une ancienne version (un fichier par joueur) est repris dans la base au premier démarrage, sans écraser un skin plus récent, puis renommé `playerdata-importe`.
 
 ## Skins des joueurs hors ligne (serveurs)
 
@@ -83,33 +85,46 @@ material: 'basehead-%shskins_texture_{ajlb_lb_vault_eco_balance_fixed_1_alltime_
 
 Skin inconnu : `placeholders.inconnu` (vide par défaut, la tête garde le skin par défaut).
 
-## Commandes
-
-| Où | Commande | Alias | Description | Permission |
-|---|---|---|---|---|
-| Proxy | `/skin` | `/skins` | Renvoie vers la page du site où changer de skin. | aucune |
-| Proxy | `/shskins reload` | — | Recharge `config.yml` et `messages.yml` ; si un fichier est illisible, la configuration précédente reste active. Vide le cache mémoire et relit les capes MineSkin. `base-de-donnees` demande un redémarrage. | `shskins.admin.reload` |
-| Serveur | `/shskinsadmin info <pseudo>` | `/shskins` (console) | Skin connu pour ce joueur : adresse de l'image et date où le proxy l'a appliqué. | `shskins.admin.info` |
-| Serveur | `/shskinsadmin morceaux [pseudo]` | `/shskins` (console) | Morceaux de skins faits, en cours, dépôts permis ; avec un pseudo, les siens (les fait au besoin). | `shskins.admin.morceaux` |
-| Serveur | `/shskinsadmin morceaux refaire <pseudo>` | `/shskins` (console) | Refait tous les morceaux d'un joueur. | `shskins.admin.morceaux` |
-| Serveur | `/shskinsadmin compte [connecter\|deconnecter]` | `/shskins` (console) | Compte Mojang qui dépose les morceaux : état, connexion, retrait. | `shskins.admin.compte` |
-| Serveur | `/shskins reload` | — | Recharge `config.yml` et `messages.yml` ; `base-de-donnees` demande un redémarrage du serveur. | `shskins.admin.reload` |
-
-En jeu, `/shskins` est celle du proxy : celle des serveurs se lance depuis leur console.
-
-## Permissions
-
-| Permission | Description |
-|---|---|
-| `shskins.admin.reload` | `/shskins reload` (proxy et serveurs). |
-| `shskins.admin.info` | `/shskins info` (serveurs). |
-| `shskins.admin` | Parent des deux sur les serveurs (op par défaut). |
-
-Sous Velocity, il n'y a pas de permission parente ni de valeur par défaut : seules la console et les joueurs à qui le gestionnaire de permissions du proxy accorde `shskins.admin.reload` ont droit à `/shskins`.
-
 ## Base de données
 
 Tables dans la base de `base-de-donnees.url` : [`schema.sql`](schema.sql). L'utilisateur MariaDB `shskins` n'a que `SELECT, INSERT, UPDATE` sur `shskins_skins` et `shskins_accounts`. Les serveurs ne font que lire.
+
+## Dépendances
+
+- Optionnelles : `PlaceholderAPI` (serveurs Paper)
+
+## Commandes
+
+### Proxy
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/skin` | `/skins` | Renvoie vers la page du site où changer de skin. | aucune |
+| `/shskins reload` | — | Recharge `config.yml` et `messages.yml` ; si un fichier est illisible, la configuration précédente reste active. Vide le cache mémoire et relit les capes MineSkin. `base-de-donnees` demande un redémarrage. | `shskins.admin.reload` |
+
+### Serveurs Paper
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shskins info <pseudo>` | `/shskinsadmin` | Skin connu pour ce joueur : adresse de l'image et date où le proxy l'a appliqué. | `shskins.admin.info` |
+| `/shskins morceaux [pseudo]` | `/shskinsadmin` | Morceaux de skins faits, en cours, dépôts permis ; avec un pseudo, les siens (les fait au besoin). | `shskins.admin.morceaux` |
+| `/shskins morceaux refaire <pseudo>` | `/shskinsadmin` | Refait tous les morceaux d'un joueur. | `shskins.admin.morceaux` |
+| `/shskins compte [connecter\|deconnecter]` | `/shskinsadmin` | Compte Mojang qui dépose les morceaux : état, connexion, retrait. | `shskins.admin.compte` |
+| `/shskins reload` | `/shskinsadmin` | Recharge `config.yml` et `messages.yml` ; `base-de-donnees` demande un redémarrage du serveur. | `shskins.admin.reload` |
+
+En jeu, `/shskins` est celle du proxy : celle des serveurs se lance avec `/shskinsadmin`, ou depuis leur console.
+
+## Permissions
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shskins.admin` | Toute l'administration sur les serveurs (parent des quatre permissions suivantes). | `op` |
+| `shskins.admin.info` | `/shskins info` (serveurs). | `op` |
+| `shskins.admin.reload` | `/shskins reload` (proxy et serveurs). | `op` |
+| `shskins.admin.compte` | `/shskins compte` (serveurs) : connecter ou retirer le compte Mojang qui dépose les morceaux. | `op` |
+| `shskins.admin.morceaux` | `/shskins morceaux` (serveurs) : voir, faire et refaire les morceaux de skins. | `op` |
+
+Sous Velocity, il n'y a pas de permission parente ni de valeur par défaut : seules la console et les joueurs à qui le gestionnaire de permissions du proxy accorde `shskins.admin.reload` ont droit à `/shskins`.
 
 ## Configuration
 
