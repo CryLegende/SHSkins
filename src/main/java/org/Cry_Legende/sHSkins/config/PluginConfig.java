@@ -5,8 +5,7 @@ import org.slf4j.Logger;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -38,7 +37,10 @@ public class PluginConfig {
         loadConfig();
     }
 
-    /** Lecture du demarrage : un config.yml illisible est signale puis les valeurs par defaut servent. */
+    /**
+     * Lecture du demarrage : config.yml recoit les options nouvelles du jar ; un fichier illisible est signale puis
+     * les valeurs par defaut servent.
+     */
     public void loadConfig() {
         Path file = dataFolder.resolve("config.yml");
         try {
@@ -56,7 +58,7 @@ public class PluginConfig {
 
         Map<String, Object> root = Map.of();
         try {
-            root = read(file);
+            root = read(file, logger);
         } catch (Exception e) {
             logger.error("Could not load config.yml", e);
         }
@@ -64,25 +66,25 @@ public class PluginConfig {
     }
 
     /**
-     * Lit et valide config.yml sans rien changer ; renvoie l'etape qui applique les valeurs lues. En cas d'erreur
-     * YAML l'exception porte le fichier et l'erreur, et la configuration en cours reste en place.
+     * Lit et valide config.yml (en y ajoutant les options nouvelles du jar) sans rien changer d'autre ; renvoie
+     * l'etape qui applique les valeurs lues. En cas d'erreur YAML l'exception porte le fichier et l'erreur, et la
+     * configuration en cours reste en place.
      */
     public Runnable prepareReload() throws ConfigException {
         Map<String, Object> root;
         try {
-            root = read(dataFolder.resolve("config.yml"));
+            root = read(dataFolder.resolve("config.yml"), logger);
         } catch (Exception e) {
             throw new ConfigException("config.yml", e);
         }
         return () -> apply(root);
     }
 
+    /** config.yml, complete des options nouvelles du jar puis lu. */
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> read(Path file) throws Exception {
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            Object loaded = new Yaml().load(reader);
-            return loaded instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
-        }
+    private static Map<String, Object> read(Path file, Logger logger) throws Exception {
+        Object loaded = new Yaml().load(new StringReader(FichierAJour.lire(file, "config.yml", logger)));
+        return loaded instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
     }
 
     private void apply(Map<String, Object> root) {

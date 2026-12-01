@@ -1,8 +1,10 @@
 package org.Cry_Legende.sHSkins.paper;
 
 import org.Cry_Legende.sHSkins.config.ConfigException;
+import org.Cry_Legende.sHSkins.config.FichierAJour;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.slf4j.Logger;
 
 import java.io.File;
 
@@ -28,11 +30,14 @@ public record PaperSettings(SkinDatabase.Settings database, int refreshSeconds, 
     public record Pieces(boolean enabled, String application, int perMinute, String key, int reserve, int reserveNormal, int reserveLater) {
     }
 
-    /** Lit config.yml ; un fichier illisible leve une {@link ConfigException} qui porte le fichier et l'erreur. */
-    public static PaperSettings load(File file) throws ConfigException {
+    /**
+     * Lit config.yml, cree depuis paper/config.yml du jar s'il manque et complete de ses options nouvelles ; un
+     * fichier illisible leve une {@link ConfigException} qui porte le fichier et l'erreur.
+     */
+    public static PaperSettings load(File file, Logger logger) throws ConfigException {
         YamlConfiguration yaml = new YamlConfiguration();
         try {
-            yaml.load(file);
+            yaml.loadFromString(FichierAJour.lire(file.toPath(), "paper/config.yml", logger));
         } catch (Exception e) {
             throw new ConfigException(file.getName(), e);
         }

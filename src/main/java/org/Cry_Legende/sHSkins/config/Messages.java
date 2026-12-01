@@ -32,12 +32,15 @@ public final class Messages {
         .build();
 
     private final Path file;
+    private final String jarResource;
+    private final Logger logger;
     private final Map<String, String> defaults;
     private volatile Map<String, String> texts;
 
     /**
      * Cree messages.yml s'il n'existe pas (le fichier du jar, avec le texte de /skin de l'ancien config.yml quand il
-     * y en a un) puis le lit. Un fichier illisible est signale et les textes du jar servent.
+     * y en a un), y ajoute les messages nouveaux du jar puis le lit. Un fichier illisible est signale et les textes du
+     * jar servent.
      */
     public Messages(Path dataFolder, Logger logger, String legacySkinCommand) {
         this(dataFolder, logger, RESOURCE, legacySkinCommand);
@@ -49,6 +52,8 @@ public final class Messages {
      */
     public Messages(Path dataFolder, Logger logger, String jarResource, String legacySkinCommand) {
         this.file = dataFolder.resolve(RESOURCE);
+        this.jarResource = jarResource;
+        this.logger = logger;
         String jar = jarText(jarResource);
         this.defaults = flatten(parse(jar));
         if (!Files.exists(file)) {
@@ -69,8 +74,9 @@ public final class Messages {
     }
 
     /**
-     * Lit et valide messages.yml sans rien changer ; renvoie l'etape qui remplace les textes. En cas d'erreur YAML
-     * l'exception porte le fichier et l'erreur, et les textes en cours restent en place.
+     * Lit et valide messages.yml (en y ajoutant les messages nouveaux du jar) sans rien changer d'autre ; renvoie
+     * l'etape qui remplace les textes. En cas d'erreur YAML l'exception porte le fichier et l'erreur, et les textes
+     * en cours restent en place.
      */
     public Runnable prepareReload() throws ConfigException {
         Map<String, String> loaded = merge(read());
@@ -97,7 +103,7 @@ public final class Messages {
 
     private Map<String, Object> read() throws ConfigException {
         try {
-            return parse(Files.readString(file, StandardCharsets.UTF_8));
+            return parse(FichierAJour.lire(file, jarResource, logger));
         } catch (IOException e) {
             throw new ConfigException(RESOURCE, e);
         } catch (RuntimeException e) {

@@ -22,8 +22,6 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -61,9 +59,8 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
     @Override
     public void onEnable() {
         File configFile = new File(getDataFolder(), "config.yml");
-        copyDefault("paper/config.yml", configFile);
         try {
-            settings = PaperSettings.load(configFile);
+            settings = PaperSettings.load(configFile, getSLF4JLogger());
         } catch (ConfigException e) {
             getSLF4JLogger().error("{} : SHSkins reste desactive.", e.getMessage());
             Bukkit.getPluginManager().disablePlugin(this);
@@ -178,7 +175,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         PaperSettings loaded;
         Runnable applyMessages;
         try {
-            loaded = PaperSettings.load(new File(getDataFolder(), "config.yml"));
+            loaded = PaperSettings.load(new File(getDataFolder(), "config.yml"), getSLF4JLogger());
             applyMessages = messages.prepareReload();
         } catch (ConfigException e) {
             getSLF4JLogger().error("Rechargement impossible, la configuration precedente reste active : {}", e.getMessage());
@@ -325,21 +322,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         var component = messages.component(key, pairs);
         if (component != null) {
             sender.sendMessage(component);
-        }
-    }
-
-    /** Copie le fichier du jar a sa place s'il n'existe pas encore. */
-    private void copyDefault(String resource, File target) {
-        if (target.exists()) {
-            return;
-        }
-        try (InputStream in = getResource(resource)) {
-            if (in != null) {
-                Files.createDirectories(target.getParentFile().toPath());
-                Files.copy(in, target.toPath());
-            }
-        } catch (Exception e) {
-            getSLF4JLogger().error("Impossible de creer {}", target.getName(), e);
         }
     }
 }
