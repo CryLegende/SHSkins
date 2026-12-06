@@ -1,7 +1,7 @@
 name: SHSkins
 version: '${project.version}'
 main: org.Cry_Legende.sHSkins.paper.SHSkinsPaper
-api-version: '1.20'
+api-version: '1.21'
 author: Cry_Legende
 description: Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne).
 folia-supported: false
