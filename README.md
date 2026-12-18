@@ -75,10 +75,10 @@ Deux sources déposent **en même temps**, et l'une continue si l'autre s'arrêt
 | `%shskins_url_<pseudo>%` | adresse de l'image du skin |
 | `%shskins_texture%`, `%shskins_url%` | la même chose pour le joueur qui regarde |
 
-Le pseudo peut venir d'un autre placeholder entre accolades. Exemple DeluxeMenus (classements ajLeaderboards) :
+Le pseudo peut venir d'un autre placeholder entre accolades. Exemple DeluxeMenus (classements SHTops) :
 
 ```yaml
-material: 'basehead-%shskins_texture_{ajlb_lb_vault_eco_balance_fixed_1_alltime_name}%'
+material: 'basehead-%shskins_texture_{shtops_lb_vault_eco_balance_fixed_1_alltime_name}%'
 ```
 
 Skin inconnu : `placeholders.inconnu` (vide par défaut, la tête garde le skin par défaut).

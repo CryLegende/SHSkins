@@ -10,7 +10,7 @@
 #                      %shskins_url_<pseudo>%      adresse de l'image du skin
 #                      %shskins_texture%, %shskins_url% : le joueur qui regarde.
 #                      Le pseudo peut venir d'un autre placeholder entre accolades :
-#                      material: 'basehead-%shskins_texture_{ajlb_lb_vault_eco_balance_fixed_1_alltime_name}%'
+#                      material: 'basehead-%shskins_texture_{shtops_lb_vault_eco_balance_fixed_1_alltime_name}%'
 #
 # Commandes (en jeu : /shskinsadmin, car /shskins y est celle du proxy ; en console, les deux) :
 #   /shskinsadmin info <pseudo>              Skin connu pour ce joueur : adresse de l'image et date où le proxy l'a appliqué.

@@ -15,7 +15,7 @@ import java.util.Optional;
  *     de {@code basehead-} dans DeluxeMenus ;</li>
  *     <li>{@code %shskins_url%} / {@code %shskins_url_<pseudo>%} : adresse de l'image du skin.</li>
  * </ul>
- * Le pseudo peut venir d'un autre placeholder entre accolades : {@code %shskins_texture_{ajlb_lb_..._name}%}.
+ * Le pseudo peut venir d'un autre placeholder entre accolades : {@code %shskins_texture_{shtops_lb_..._name}%}.
  */
 final class SkinPlaceholders extends PlaceholderExpansion {
 
