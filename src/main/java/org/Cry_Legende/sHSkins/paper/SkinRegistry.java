@@ -104,7 +104,7 @@ public final class SkinRegistry {
         return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
     }
 
-    private void merge(Entry incoming) {
+    void merge(Entry incoming) {
         Entry merged = byUuid.merge(incoming.uuid(), incoming, (current, next) -> {
             Entry newest = next.appliedAt() >= current.appliedAt() ? next : current;
             Entry other = newest == next ? current : next;
@@ -113,7 +113,11 @@ public final class SkinRegistry {
                 : new Entry(newest.uuid(), other.name(), newest.skin(), newest.appliedAt());
         });
         if (merged.name() != null) {
-            byName.put(merged.name().toLowerCase(Locale.ROOT), merged.uuid());
+            // Deux lignes pour un pseudo (ancien fichier et reseau) : celle du skin applique en dernier compte
+            byName.merge(merged.name().toLowerCase(Locale.ROOT), merged.uuid(), (known, seen) -> {
+                Entry other = byUuid.get(known);
+                return other == null || other.appliedAt() <= merged.appliedAt() ? seen : known;
+            });
         }
     }
 }
