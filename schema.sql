@@ -1,5 +1,5 @@
 -- Tables de SHSkins (base Global ; bo_Global sur backopale).
--- L'utilisateur shskins n'a que SELECT, INSERT, UPDATE sur ces trois tables.
+-- L'utilisateur shskins n'a que SELECT, INSERT, UPDATE sur ces tables (donner aussi ces droits sur shskins_refused).
 
 -- Skin appliqué par le proxy à la dernière connexion de chaque joueur.
 -- applied_at : date où ce skin a été appliqué (le plus récent gagne) ; written_at : date d'écriture de la ligne,
@@ -35,4 +35,18 @@ CREATE TABLE IF NOT EXISTS shskins_pieces (
     made_at BIGINT      NOT NULL,
     PRIMARY KEY (skin, part),
     KEY idx_shskins_pieces_made (made_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
+
+-- Skins refusés par le staff (/shskins remove) : empreinte de l'image du site (img:) ou de la texture (tex:).
+-- active = 0 : refus levé. warned = 0 : le joueur n'a pas encore été prévenu.
+CREATE TABLE IF NOT EXISTS shskins_refused (
+    hash    VARCHAR(80) NOT NULL,
+    uuid    CHAR(36)    NOT NULL,
+    name    VARCHAR(16) NOT NULL,
+    active  TINYINT(1)  NOT NULL,
+    warned  TINYINT(1)  NOT NULL,
+    by_name VARCHAR(16) NOT NULL,
+    at      BIGINT      NOT NULL,
+    PRIMARY KEY (hash),
+    KEY idx_shskins_refused_name (name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;

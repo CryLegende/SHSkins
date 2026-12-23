@@ -4,8 +4,12 @@ import org.Cry_Legende.sHSkins.model.SkinData;
 import org.slf4j.Logger;
 
 import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -26,15 +30,90 @@ public class SkinStorage {
         return thread;
     });
 
+    /** Empreintes refusees par le staff, gardees en memoire : aucune connexion ne les attend. */
+    private final Set<String> refused = ConcurrentHashMap.newKeySet();
+    /** Pseudos (minuscules) dont le skin a ete retire et qui ne le savent pas encore. */
+    private final Set<String> toWarn = ConcurrentHashMap.newKeySet();
+    private boolean refusalsFailing;
+
     public SkinStorage(SkinDatabase database, Logger logger) {
         this.database = database;
         this.logger = logger;
     }
 
+    /** Relit la table des refus (au demarrage puis regulierement). Sans reponse, ce qui est connu reste. */
+    public synchronized void loadRefusals() {
+        try {
+            Set<String> hashes = new HashSet<>();
+            Set<String> names = new HashSet<>();
+            for (SkinDatabase.Refusal refusal : database.refusals()) {
+                hashes.add(refusal.hash());
+                if (!refusal.warned()) {
+                    names.add(refusal.name().toLowerCase(Locale.ROOT));
+                }
+            }
+            refused.addAll(hashes);
+            refused.retainAll(hashes);
+            toWarn.addAll(names);
+            toWarn.retainAll(names);
+            refusalsFailing = false;
+        } catch (SQLException e) {
+            if (!refusalsFailing) {
+                refusalsFailing = true;
+                logger.warn("Table des skins refuses illisible (schema.sql du depot) : {}", e.getMessage());
+            }
+        }
+    }
+
+    public boolean isRefused(String hash) {
+        return hash != null && refused.contains(hash);
+    }
+
+    public boolean isRefused(SkinData skin) {
+        return !refused.isEmpty() && skin.refusalKey().map(refused::contains).orElse(false);
+    }
+
+    /** Refuse des empreintes. Bloquant. */
+    public void refuse(Set<String> hashes, UUID uuid, String name, String by) throws SQLException {
+        for (String hash : hashes) {
+            database.refuse(hash, uuid, name, by);
+            refused.add(hash);
+        }
+        toWarn.add(name.toLowerCase(Locale.ROOT));
+    }
+
+    /** Leve les refus d'un joueur. Bloquant. @return nombre d'empreintes rendues */
+    public int allow(String name, String by) throws SQLException {
+        int count = database.allow(name, by);
+        toWarn.remove(name.toLowerCase(Locale.ROOT));
+        loadRefusals();
+        return count;
+    }
+
+    /** Vrai une seule fois par retrait : le joueur est a prevenir. */
+    public boolean takeWarning(String name) {
+        if (!toWarn.remove(name.toLowerCase(Locale.ROOT))) {
+            return false;
+        }
+        writer.execute(() -> {
+            try {
+                database.warned(name);
+            } catch (SQLException e) {
+                logger.warn("Retrait de skin de {} non marque comme dit : {}", name, e.getMessage());
+            }
+        });
+        return true;
+    }
+
+    public Optional<UUID> findUuid(String name) throws SQLException {
+        return database.findUuid(name);
+    }
+
     /** Dernier skin applique a ce joueur. */
     public Optional<SkinData> getSkin(UUID playerUUID) {
         try {
-            return database.findSkin(playerUUID).map(SkinDatabase.StoredSkin::skin);
+            return database.findSkin(playerUUID).map(SkinDatabase.StoredSkin::skin)
+                .filter(skin -> !skin.none() && !isRefused(skin));
         } catch (SQLException e) {
             logger.warn("Lecture du skin de {} impossible : {}", playerUUID, e.getMessage());
             return Optional.empty();

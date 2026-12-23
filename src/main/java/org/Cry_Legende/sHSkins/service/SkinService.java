@@ -8,6 +8,7 @@ import org.Cry_Legende.sHSkins.cache.SkinCache;
 import org.Cry_Legende.sHSkins.config.PluginConfig;
 import org.Cry_Legende.sHSkins.model.CapeChoice;
 import org.Cry_Legende.sHSkins.model.SkinData;
+import org.Cry_Legende.sHSkins.model.SkinImage;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
 import org.Cry_Legende.sHSkins.storage.SkinStorage;
 import org.slf4j.Logger;
@@ -24,8 +25,10 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
@@ -116,41 +119,103 @@ public class SkinService {
         return USER_AGENT;
     }
 
+    /** Issue d'un choix de skin demande par /skin. */
+    public enum Outcome {
+        CHOSEN, SITE_DOWN, FAILED
+    }
+
+    /**
+     * @param skin         ce que le joueur doit porter : vide pour garder ses textures, {@link SkinData#NONE} pour les
+     *                     retirer
+     * @param refusedImage l'image envoyee sur le site a ete refusee par le staff
+     */
+    public record Choice(Outcome outcome, Optional<SkinData> skin, boolean refusedImage) {
+    }
+
     /**
      * @param current textures deja portees par le profil de connexion (connexion premium), sinon vide
      * @return les textures a poser sur le profil ; vide pour garder le profil tel quel
      */
     public CompletableFuture<Optional<SkinData>> getSkinData(String playerName, UUID playerUUID, Optional<SkinData> current) {
+        return choose(playerName, playerUUID, current, false).thenApply(Choice::skin);
+    }
+
+    /**
+     * Le choix en cours du joueur, relu sur le site.
+     *
+     * @param strict pour /skin : un site injoignable ou une image non generee le disent, au lieu de servir le dernier
+     *               skin enregistre
+     */
+    public CompletableFuture<Choice> choose(String playerName, UUID playerUUID, Optional<SkinData> current, boolean strict) {
         CompletableFuture<Fetched<byte[]>> siteSkin = fetchSiteSkin(playerName, playerUUID);
         CompletableFuture<CapeChoice> capeChoice = fetchCapeChoice(playerName, playerUUID);
 
         return siteSkin.thenCompose(skin -> capeChoice.thenCompose(cape -> {
-            debug("Connexion de " + playerName + " : skin du site " + skin.status() + ", cape " + cape + ".");
-            return switch (skin.status()) {
-                case FOUND -> fromSiteSkin(playerName, playerUUID, current, skin.value(), cape);
-                case ABSENT -> fromMinecraftAccount(playerName, playerUUID, current, cape);
+            debug("Skin de " + playerName + " : skin du site " + skin.status() + ", cape " + cape + ".");
+            // Une image refusee par le staff compte comme absente : le joueur retrouve le skin de son compte
+            boolean refused = skin.status() == Status.FOUND && skinStorage.isRefused(SkinImage.hash(skin.value()));
+            Status status = refused ? Status.ABSENT : skin.status();
+            CompletableFuture<Choice> choice = switch (status) {
+                case FOUND -> fromSiteSkin(playerName, playerUUID, current, skin.value(), cape)
+                    .thenApply(generated -> {
+                        if (generated.isEmpty() && strict) {
+                            return new Choice(Outcome.FAILED, Optional.empty(), false);
+                        }
+                        return new Choice(Outcome.CHOSEN, generated.or(() -> skinStorage.getSkin(playerUUID)), false);
+                    });
+                case ABSENT -> fromMinecraftAccount(playerName, playerUUID, current, cape)
+                    .thenApply(found -> new Choice(Outcome.CHOSEN, found, refused));
                 case ERROR -> {
+                    if (strict) {
+                        yield completed(new Choice(Outcome.SITE_DOWN, Optional.empty(), false));
+                    }
                     // Site injoignable : le dernier skin enregistre (souvent celui du site) plutot que celui de Mojang
                     Optional<SkinData> stored = skinStorage.getSkin(playerUUID);
-                    yield stored.isPresent()
+                    yield (stored.isPresent()
                         ? completed(stored)
-                        : fromMinecraftAccount(playerName, playerUUID, current, cape);
+                        : fromMinecraftAccount(playerName, playerUUID, current, cape))
+                        .thenApply(found -> new Choice(Outcome.CHOSEN, found, false));
                 }
             };
+            return choice.thenApply(c -> {
+                // La texture refusee peut aussi venir du compte Minecraft : elle est alors retiree
+                Optional<SkinData> applied = c.skin().or(() -> current);
+                return c.outcome() == Outcome.CHOSEN && applied.map(skinStorage::isRefused).orElse(false)
+                    ? new Choice(Outcome.CHOSEN, Optional.of(SkinData.NONE), c.refusedImage())
+                    : c;
+            });
         }));
+    }
+
+    /**
+     * Les empreintes a refuser pour ce joueur : l'image qu'il a sur le site, et la texture appliquee quand ce n'est pas
+     * celle de son compte Minecraft.
+     */
+    public CompletableFuture<Set<String>> refusalHashes(String playerName, UUID playerUUID) {
+        return fetchSiteSkin(playerName, playerUUID).thenCompose(site -> {
+            if (site.status() == Status.ERROR) {
+                return CompletableFuture.failedFuture(new IllegalStateException("le site ne repond pas"));
+            }
+            return accountTextures(playerName, playerUUID, Optional.empty()).thenApply(account -> {
+                Set<String> hashes = new LinkedHashSet<>();
+                Optional<SkinData> worn = skinStorage.getSkin(playerUUID);
+                if (site.status() == Status.FOUND) {
+                    hashes.add(SkinImage.hash(site.value()));
+                    Optional<String> own = account.optional().flatMap(SkinData::refusalKey);
+                    worn.flatMap(SkinData::refusalKey).filter(key -> !own.map(key::equals).orElse(false))
+                        .ifPresent(hashes::add);
+                } else {
+                    worn.flatMap(SkinData::refusalKey).ifPresent(hashes::add);
+                }
+                return hashes;
+            });
+        });
     }
 
     private CompletableFuture<Optional<SkinData>> fromSiteSkin(String playerName, UUID playerUUID,
                                                                Optional<SkinData> current, byte[] png, CapeChoice choice) {
         return wantedCape(playerName, playerUUID, current, choice)
-            .thenCompose(cape -> generate(SkinSource.image(png), cape))
-            .thenApply(generated -> {
-                if (generated.isPresent()) {
-                    return generated;
-                }
-                debug("MineSkin indisponible pour " + playerName + " : dernier skin enregistre.");
-                return skinStorage.getSkin(playerUUID);
-            });
+            .thenCompose(cape -> generate(SkinSource.image(png), cape));
     }
 
     /**

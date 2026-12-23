@@ -85,6 +85,8 @@ Skin inconnu : `placeholders.inconnu` (vide par défaut, la tête garde le skin 
 
 ## Base de données
 
+La table `shskins_refused` (skins refusés par le staff) est à créer avec `schema.sql`, avec les droits SELECT, INSERT et UPDATE pour l'utilisateur `shskins`. Sans elle, les skins marchent mais `/shskins remove` répond que la base ne répond pas.
+
 Tables dans la base de `base-de-donnees.url` : [`schema.sql`](schema.sql). L'utilisateur MariaDB `shskins` n'a que `SELECT, INSERT, UPDATE` sur `shskins_skins` et `shskins_accounts`. Les serveurs ne font que lire.
 
 ## Dépendances
@@ -97,7 +99,9 @@ Tables dans la base de `base-de-donnees.url` : [`schema.sql`](schema.sql). L'uti
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/skin` | `/skins` | Renvoie vers la page du site où changer de skin. | aucune |
+| `/skin` | `/skins` | Relit le choix fait sur le site et l'applique tout de suite (le serveur du joueur doit avoir SHSkins, sinon au changement de serveur) ; si rien n'a changé, donne le lien. Attente entre deux : `skin-cooldown-seconds`. | aucune |
+| `/shskins remove <joueur>` | — | Refuse le skin du joueur : il retrouve celui de son compte Minecraft, la même image renvoyée sur le site reste refusée, il est prévenu en une phrase. | `shskins.admin.skin` |
+| `/shskins allow <joueur>` | — | Lève ce refus et remet le skin du site. | `shskins.admin.skin` |
 | `/shskins reload` | — | Recharge `config.yml` et `messages.yml` ; si un fichier est illisible, la configuration précédente reste active. Vide le cache mémoire et relit les capes MineSkin. `base-de-donnees` demande un redémarrage. | `shskins.admin.reload` |
 
 ### Serveurs Paper
@@ -116,13 +120,14 @@ En jeu, `/shskins` est celle du proxy : celle des serveurs se lance avec `/shski
 
 | Permission | Description | Par défaut |
 |---|---|---|
-| `shskins.admin` | Toute l'administration sur les serveurs (parent des quatre permissions suivantes). | `op` |
+| `shskins.admin` | Toute l'administration sur les serveurs (parent des permissions des serveurs ci-dessous). | `op` |
+| `shskins.admin.skin` | `/shskins remove` et `allow` (proxy). | — |
 | `shskins.admin.info` | `/shskins info` (serveurs). | `op` |
 | `shskins.admin.reload` | `/shskins reload` (proxy et serveurs). | `op` |
 | `shskins.admin.compte` | `/shskins compte` (serveurs) : connecter ou retirer le compte Mojang qui dépose les morceaux. | `op` |
 | `shskins.admin.morceaux` | `/shskins morceaux` (serveurs) : voir, faire et refaire les morceaux de skins. | `op` |
 
-Sous Velocity, il n'y a pas de permission parente ni de valeur par défaut : seules la console et les joueurs à qui le gestionnaire de permissions du proxy accorde `shskins.admin.reload` ont droit à `/shskins`.
+Sous Velocity, il n'y a pas de permission parente ni de valeur par défaut : seules la console et les joueurs à qui le gestionnaire de permissions du proxy accorde `shskins.admin.reload` ou `shskins.admin.skin` ont droit à `/shskins`.
 
 ## Configuration
 

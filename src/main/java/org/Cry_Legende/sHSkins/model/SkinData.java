@@ -19,6 +19,27 @@ public record SkinData(String value, String signature) {
 
     private static final String TEXTURE_PATH = "/texture/";
 
+    /** « Aucun skin » : ce que reçoit un joueur dont le skin a été retiré et qui n'en a pas d'autre. */
+    public static final SkinData NONE = new SkinData("", null);
+
+    public boolean none() {
+        return value == null || value.isEmpty();
+    }
+
+    /** Empreinte de la texture portée, telle qu'elle est notée dans la table des refus. */
+    public Optional<String> refusalKey() {
+        return skinUrl().map(url -> "tex:" + url.substring(url.lastIndexOf('/') + 1));
+    }
+
+    /** Même skin et même cape, quelle que soit la signature. */
+    public boolean sameLook(SkinData other) {
+        if (none() || other.none()) {
+            return none() == other.none();
+        }
+        return value.equals(other.value) || skinUrl().isPresent() && skinUrl().equals(other.skinUrl())
+            && capeHash().equals(other.capeHash());
+    }
+
     /**
      * Empreinte de la cape portee (fin de son URL textures.minecraft.net), si ces textures en ont une.
      */

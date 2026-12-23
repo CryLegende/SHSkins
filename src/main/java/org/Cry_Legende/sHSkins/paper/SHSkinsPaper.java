@@ -77,6 +77,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         scheduleRefresh();
 
         Bukkit.getPluginManager().registerEvents(this, this);
+        new SkinApplier(this, registry).register();
         PluginCommand command = getCommand("shskins");
         if (command != null) {
             command.setExecutor(this);

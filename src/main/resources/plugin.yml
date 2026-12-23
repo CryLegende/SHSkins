@@ -24,6 +24,9 @@ permissions:
       shskins.admin.reload: true
       shskins.admin.compte: true
       shskins.admin.morceaux: true
+  shskins.admin.skin:
+    description: /shskins remove et allow, retirer ou rendre le skin d'un joueur (LuckPerms du proxy)
+    default: op
   shskins.admin.info:
     description: /shskins info <pseudo>, le skin connu d'un joueur
     default: op

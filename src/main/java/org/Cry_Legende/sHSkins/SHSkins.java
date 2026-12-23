@@ -15,6 +15,7 @@ import org.Cry_Legende.sHSkins.config.Messages;
 import org.Cry_Legende.sHSkins.config.PluginConfig;
 import org.Cry_Legende.sHSkins.listener.SkinListener;
 import org.Cry_Legende.sHSkins.service.CapeCatalog;
+import org.Cry_Legende.sHSkins.service.SkinRefresher;
 import org.Cry_Legende.sHSkins.service.SkinService;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
 import org.Cry_Legende.sHSkins.storage.SkinStorage;
@@ -34,7 +35,7 @@ import java.util.concurrent.TimeUnit;
 )
 public final class SHSkins {
 
-    public static final String VERSION = "3.4.2";
+    public static final String VERSION = "3.5.0";
 
     private final ProxyServer proxy;
     private final Logger logger;
@@ -76,13 +77,20 @@ public final class SHSkins {
             .repeat(1, TimeUnit.HOURS)
             .schedule();
 
-        proxy.getEventManager().register(this, new SkinListener(logger, skinService, skinStorage));
+        // Skins refuses par le staff : lus hors des connexions, puis relus au cas ou la base n'aurait pas repondu
+        proxy.getScheduler().buildTask(this, skinStorage::loadRefusals)
+            .repeat(2, TimeUnit.MINUTES)
+            .schedule();
+
+        SkinRefresher refresher = new SkinRefresher(this, proxy, logger, messages, skinService, skinStorage);
+        proxy.getEventManager().register(this, refresher);
+        proxy.getEventManager().register(this, new SkinListener(logger, skinService, skinStorage, refresher));
         proxy.getCommandManager().register(
             proxy.getCommandManager().metaBuilder("skin").aliases("skins").plugin(this).build(),
-            new SkinCommand(messages));
+            new SkinCommand(messages, refresher));
         proxy.getCommandManager().register(
             proxy.getCommandManager().metaBuilder("shskins").plugin(this).build(),
-            new AdminCommand(this, messages));
+            new AdminCommand(this, messages, refresher));
 
     }
 

@@ -76,7 +76,8 @@ public final class SkinRegistry {
     }
 
     public Optional<Entry> find(UUID uuid) {
-        return uuid == null ? Optional.empty() : Optional.ofNullable(byUuid.get(uuid));
+        // Une ligne sans texture : skin retire par le staff, le joueur n'en a pas d'autre
+        return uuid == null ? Optional.empty() : Optional.ofNullable(byUuid.get(uuid)).filter(e -> !e.skin().none());
     }
 
     /**

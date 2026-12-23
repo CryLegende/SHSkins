@@ -190,6 +190,81 @@ public final class SkinDatabase implements AutoCloseable {
         });
     }
 
+    /**
+     * Ligne de {@code shskins_refused}.
+     *
+     * @param hash   empreinte refusee (img: image du site, tex: texture)
+     * @param warned le joueur a deja ete prevenu
+     */
+    public record Refusal(String hash, String name, boolean warned) {
+    }
+
+    /** Refus en cours (table shskins_refused). */
+    public synchronized List<Refusal> refusals() throws SQLException {
+        return withRetry(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT hash, name, warned FROM shskins_refused WHERE active = 1");
+                 ResultSet rs = ps.executeQuery()) {
+                List<Refusal> out = new ArrayList<>();
+                while (rs.next()) {
+                    out.add(new Refusal(rs.getString(1), rs.getString(2), rs.getBoolean(3)));
+                }
+                return out;
+            }
+        });
+    }
+
+    public synchronized void refuse(String hash, UUID uuid, String name, String by) throws SQLException {
+        withRetry(c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO shskins_refused (hash, uuid, name, active, warned,"
+                + " by_name, at) VALUES (?, ?, ?, 1, 0, ?, ?) ON DUPLICATE KEY UPDATE uuid = VALUES(uuid),"
+                + " name = VALUES(name), active = 1, warned = 0, by_name = VALUES(by_name), at = VALUES(at)")) {
+                ps.setString(1, hash);
+                ps.setString(2, uuid.toString());
+                ps.setString(3, name);
+                ps.setString(4, by);
+                ps.setLong(5, System.currentTimeMillis());
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /** Leve les refus d'un joueur : les lignes restent, desactivees (le compte shskins n'efface rien). */
+    public synchronized int allow(String name, String by) throws SQLException {
+        return withRetry(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE shskins_refused SET active = 0, by_name = ?, at = ? WHERE name = ? AND active = 1")) {
+                ps.setString(1, by);
+                ps.setLong(2, System.currentTimeMillis());
+                ps.setString(3, name);
+                return ps.executeUpdate();
+            }
+        });
+    }
+
+    public synchronized void warned(String name) throws SQLException {
+        withRetry(c -> {
+            try (PreparedStatement ps = c.prepareStatement("UPDATE shskins_refused SET warned = 1 WHERE name = ?")) {
+                ps.setString(1, name);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    /** UUID d'un joueur d'apres son pseudo, d'apres le dernier skin applique. */
+    public synchronized Optional<UUID> findUuid(String name) throws SQLException {
+        return withRetry(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                "SELECT uuid FROM shskins_skins WHERE name = ? ORDER BY applied_at DESC LIMIT 1")) {
+                ps.setString(1, name);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(UUID.fromString(rs.getString(1))) : Optional.<UUID>empty();
+                }
+            }
+        });
+    }
+
     /** Morceaux faits a partir de {@code since} (millisecondes), tous avec 0. */
     public synchronized List<StoredPiece> piecesMadeSince(long since) throws SQLException {
         return withRetry(c -> {

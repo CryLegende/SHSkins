@@ -6,6 +6,7 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.GameProfileRequestEvent;
 import com.velocitypowered.api.util.GameProfile;
 import org.Cry_Legende.sHSkins.model.SkinData;
+import org.Cry_Legende.sHSkins.service.SkinRefresher;
 import org.Cry_Legende.sHSkins.service.SkinService;
 import org.Cry_Legende.sHSkins.storage.SkinStorage;
 import org.slf4j.Logger;
@@ -23,8 +24,10 @@ public class SkinListener {
     private final Logger logger;
     private final SkinService skinService;
     private final SkinStorage skinStorage;
+    private final SkinRefresher refresher;
 
-    public SkinListener(Logger logger, SkinService skinService, SkinStorage skinStorage) {
+    public SkinListener(Logger logger, SkinService skinService, SkinStorage skinStorage, SkinRefresher refresher) {
+        this.refresher = refresher;
         this.logger = logger;
         this.skinService = skinService;
         this.skinStorage = skinStorage;
@@ -44,6 +47,7 @@ public class SkinListener {
         UUID playerUUID = originalProfile.getId();
 
         Optional<SkinData> currentSkin = getExistingSkin(originalProfile);
+        refresher.original(playerName, currentSkin);
 
         CompletableFuture<Void> work = skinService.getSkinData(playerName, playerUUID, currentSkin)
             .thenAccept(targetSkinOptional -> {
@@ -81,7 +85,9 @@ public class SkinListener {
                 properties.add(property);
             }
         }
-        properties.add(new GameProfile.Property(TEXTURES, skin.value(), skin.signature()));
+        if (!skin.none()) {
+            properties.add(new GameProfile.Property(TEXTURES, skin.value(), skin.signature()));
+        }
         return profile.withProperties(properties);
     }
 

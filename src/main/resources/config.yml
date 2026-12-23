@@ -6,7 +6,11 @@
 # Paper le lit pour afficher les têtes, PNJ et menus des joueurs hors ligne. Le même jar sert aux deux.
 #
 # Commandes :
-#   /skin (alias /skins)    Renvoie vers la page du site où changer de skin. Ouverte à tous.
+#   /skin (alias /skins)    Applique tout de suite le skin choisi sur le site ; si rien n'a changé, donne le lien de
+#                           la page. Ouverte à tous.
+#   /shskins remove <joueur>  Refuse le skin du joueur (l'image envoyée sur le site) : il retrouve celui de son
+#                           compte Minecraft, et la même image reste refusée.          shskins.admin.skin
+#   /shskins allow <joueur>   Lève ce refus.                                            shskins.admin.skin
 #   /shskins reload         Recharge config.yml et messages.yml ; si un fichier est illisible, la configuration
 #                           précédente reste active. Vide aussi le cache mémoire des skins et relit les capes
 #                           MineSkin. base-de-donnees demande un redémarrage. Marche depuis la console.
@@ -49,6 +53,9 @@ base-de-donnees:
   url: "jdbc:mariadb://127.0.0.1:3306/minecraft"
   utilisateur: "shskins"
   mot-de-passe: "CHANGE_ME"
+
+# Secondes minimum entre deux /skin d'un même joueur.
+skin-cooldown-seconds: 10
 
 # Activer les messages de débogage dans la console.
 debug: false
