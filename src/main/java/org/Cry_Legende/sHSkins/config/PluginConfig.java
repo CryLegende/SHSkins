@@ -25,6 +25,7 @@ public class PluginConfig {
     private volatile String mineskinApiKey;
     private volatile boolean debug;
     private volatile int skinCooldownSeconds;
+    private volatile int loginWaitSeconds;
     private volatile SkinDatabase.Settings database;
 
     public PluginConfig(Path dataFolder, Logger logger) {
@@ -71,6 +72,7 @@ public class PluginConfig {
         this.mineskinApiKey = string(section(root, "mineskin"), "api-key", "");
         this.debug = bool(root, "debug", false);
         this.skinCooldownSeconds = integer(root, "skin-cooldown-seconds", 10);
+        this.loginWaitSeconds = Math.max(1, integer(root, "connexion-attente-secondes", 3));
         Map<String, Object> db = section(root, "base-de-donnees");
         this.database = new SkinDatabase.Settings(
             string(db, "url", "jdbc:mariadb://127.0.0.1:3306/Global"),
@@ -125,6 +127,10 @@ public class PluginConfig {
 
     public int getSkinCooldownSeconds() {
         return skinCooldownSeconds;
+    }
+
+    public int getLoginWaitSeconds() {
+        return loginWaitSeconds;
     }
 
     public boolean isDebug() {

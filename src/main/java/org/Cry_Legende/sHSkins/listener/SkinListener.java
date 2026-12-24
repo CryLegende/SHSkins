@@ -5,6 +5,7 @@ import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.GameProfileRequestEvent;
 import com.velocitypowered.api.util.GameProfile;
+import org.Cry_Legende.sHSkins.config.PluginConfig;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.service.SkinRefresher;
 import org.Cry_Legende.sHSkins.service.SkinService;
@@ -22,22 +23,26 @@ import java.util.concurrent.TimeoutException;
 public class SkinListener {
 
     private static final String TEXTURES = "textures";
-    /** Au-delà, le joueur entre avec son dernier skin : le proxy coupe une connexion muette au bout de 30 secondes. */
-    private static final int MAX_SECONDS = 15;
 
     private final Logger logger;
     private final SkinService skinService;
     private final SkinStorage skinStorage;
     private final SkinRefresher refresher;
+    private final PluginConfig config;
 
-    public SkinListener(Logger logger, SkinService skinService, SkinStorage skinStorage, SkinRefresher refresher) {
+    public SkinListener(Logger logger, PluginConfig config, SkinService skinService, SkinStorage skinStorage, SkinRefresher refresher) {
+        this.config = config;
         this.refresher = refresher;
         this.logger = logger;
         this.skinService = skinService;
         this.skinStorage = skinStorage;
     }
 
-    /** La connexion attend que les textures du joueur soient choisies, puis les pose sur son profil. */
+    /**
+     * La connexion attend que les textures du joueur soient choisies, puis les pose sur son profil. Au bout de
+     * connexion-attente-secondes, il entre avec son dernier skin : ni Mojang, ni MineSkin, ni le site ne retiennent une connexion. Le skin
+     * demandé continue de se préparer, il sert à la connexion suivante.
+     */
     @Subscribe(order = PostOrder.LATE)
     public EventTask onGameProfileRequest(GameProfileRequestEvent event) {
         GameProfile originalProfile = event.getGameProfile();
@@ -74,11 +79,12 @@ public class SkinListener {
     }
 
     private CompletableFuture<Optional<SkinData>> inTime(CompletableFuture<Optional<SkinData>> choice, String playerName, UUID playerUUID) {
-        return choice.orTimeout(MAX_SECONDS, TimeUnit.SECONDS).exceptionallyCompose(error -> {
+        int seconds = config.getLoginWaitSeconds();
+        return choice.orTimeout(seconds, TimeUnit.SECONDS).exceptionallyCompose(error -> {
             if (!(error instanceof TimeoutException)) {
                 return CompletableFuture.failedFuture(error);
             }
-            logger.warn("Skin de {} : pas de reponse en {} s, il entre avec le dernier enregistre.", playerName, MAX_SECONDS);
+            logger.info("Skin de {} : pas prêt en {} s (le site, Mojang ou MineSkin ne répond pas), il entre avec le dernier enregistré.", playerName, seconds);
             // La base peut etre la cause : quelques secondes pour elle, puis le joueur entre avec les textures de son profil
             return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID))
                 .completeOnTimeout(Optional.empty(), 5, TimeUnit.SECONDS);
