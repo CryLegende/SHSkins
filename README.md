@@ -102,7 +102,7 @@ Tables dans la base de `base-de-donnees.url` : [`schema.sql`](schema.sql). L'uti
 | `/skin` | `/skins` | Relit le choix fait sur le site et l'applique tout de suite (le serveur du joueur doit avoir SHSkins, sinon au changement de serveur) ; si rien n'a changé, donne le lien. Attente entre deux : `skin-cooldown-seconds`. | aucune |
 | `/shskins remove <joueur>` | — | Refuse le skin du joueur : il retrouve celui de son compte Minecraft, la même image renvoyée sur le site reste refusée, il est prévenu en une phrase. | `shskins.admin.skin` |
 | `/shskins allow <joueur>` | — | Lève ce refus et remet le skin du site. | `shskins.admin.skin` |
-| `/shskins reload` | — | Recharge `config.yml` et `messages.yml` ; si un fichier est illisible, la configuration précédente reste active. Vide le cache mémoire et relit les capes MineSkin. `base-de-donnees` demande un redémarrage. | `shskins.admin.reload` |
+| `/shskins reload` | — | Recharge `config.yml` et `messages.yml` ; si un fichier est illisible, la configuration précédente reste active. Vide le cache mémoire et relit les capes MineSkin. | `shskins.admin.reload` |
 
 ### Serveurs Paper
 

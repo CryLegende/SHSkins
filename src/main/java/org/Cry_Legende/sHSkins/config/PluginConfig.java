@@ -25,7 +25,6 @@ public class PluginConfig {
     private volatile String mineskinApiKey;
     private volatile boolean debug;
     private volatile int skinCooldownSeconds;
-    /** Lue au demarrage seulement : changer la base demande un redemarrage du proxy. */
     private volatile SkinDatabase.Settings database;
 
     public PluginConfig(Path dataFolder, Logger logger) {

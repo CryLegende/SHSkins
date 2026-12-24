@@ -13,7 +13,7 @@
 #   /shskins allow <joueur>   Lève ce refus.                                            shskins.admin.skin
 #   /shskins reload         Recharge config.yml et messages.yml ; si un fichier est illisible, la configuration
 #                           précédente reste active. Vide aussi le cache mémoire des skins et relit les capes
-#                           MineSkin. base-de-donnees demande un redémarrage. Marche depuis la console.
+#                           MineSkin. Marche depuis la console.
 #
 # Permissions (évaluées par le gestionnaire de permissions du proxy ; sans lui, seule la console y a droit), à accorder une par une,
 # Velocity n'a pas de permission parente :
@@ -49,7 +49,6 @@ mineskin:
   api-key: "CHANGE_ME"
 
 # Base MariaDB : skin appliqué à chaque joueur et dernière réponse de Mojang pour son pseudo (schema.sql du dépôt).
-# Changer ces valeurs demande un redémarrage du proxy.
 base-de-donnees:
   url: "jdbc:mariadb://127.0.0.1:3306/minecraft"
   utilisateur: "shskins"

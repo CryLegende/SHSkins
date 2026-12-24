@@ -97,8 +97,7 @@ public final class SHSkins {
      * Relit config.yml et messages.yml. Les deux sont lus et valides avant que quoi que ce soit change : en cas
      * d'erreur la configuration en cours reste en place. Reconstruit le cache memoire des skins avec les reglages
      * lus (les textures se redemandent a la connexion suivante) et relance la lecture des capes MineSkin pour une
-     * cle changee. Les skins enregistres en base ne sont pas touches ; changer base-de-donnees demande un
-     * redemarrage du proxy.
+     * cle changee. Les skins enregistres en base ne sont pas touches.
      */
     public void reload() throws ConfigException {
         Runnable applyConfig = pluginConfig.prepareReload();
@@ -106,6 +105,8 @@ public final class SHSkins {
         applyConfig.run();
         applyMessages.run();
         skinCache.configure(pluginConfig);
+        // Hors du fil de la commande : une base qui ne repond pas fait attendre
+        proxy.getScheduler().buildTask(this, () -> skinStorage.use(pluginConfig.getDatabase())).schedule();
         capeCatalog.refresh();
     }
 

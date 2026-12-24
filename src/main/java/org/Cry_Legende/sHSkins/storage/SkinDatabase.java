@@ -82,7 +82,7 @@ public final class SkinDatabase implements AutoCloseable {
 
     private static final String SKIN_COLUMNS = "uuid, name, value, signature, applied_at, written_at";
 
-    private final Settings settings;
+    private Settings settings;
     private final Logger logger;
     // Pilote relocalise par le shade : instancie directement, DriverManager ne le verrait pas
     private final Driver driver = new org.mariadb.jdbc.Driver();
@@ -91,6 +91,15 @@ public final class SkinDatabase implements AutoCloseable {
     public SkinDatabase(Settings settings, Logger logger) {
         this.settings = settings;
         this.logger = logger;
+    }
+
+    /** Change de base : la connexion en cours est fermee, la suivante s'ouvre avec ces reglages. Sans effet s'ils n'ont pas change. */
+    public synchronized void use(Settings next) {
+        if (!next.equals(settings)) {
+            close();
+            settings = next;
+            check();
+        }
     }
 
     /** Ouvre la connexion tout de suite : une erreur de configuration se voit au demarrage. */

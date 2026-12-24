@@ -41,6 +41,11 @@ public class SkinStorage {
         this.logger = logger;
     }
 
+    /** Reglages de la base relus : un changement s'applique tout de suite. */
+    public void use(SkinDatabase.Settings settings) {
+        database.use(settings);
+    }
+
     /** Relit la table des refus (au demarrage puis regulierement). Sans reponse, ce qui est connu reste. */
     public synchronized void loadRefusals() {
         try {
