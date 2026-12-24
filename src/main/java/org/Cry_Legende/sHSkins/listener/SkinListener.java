@@ -5,6 +5,7 @@ import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.GameProfileRequestEvent;
 import com.velocitypowered.api.util.GameProfile;
+import org.Cry_Legende.sHSkins.config.PluginConfig;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.service.SkinRefresher;
 import org.Cry_Legende.sHSkins.service.SkinService;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class SkinListener {
 
@@ -25,8 +28,10 @@ public class SkinListener {
     private final SkinService skinService;
     private final SkinStorage skinStorage;
     private final SkinRefresher refresher;
+    private final PluginConfig config;
 
-    public SkinListener(Logger logger, SkinService skinService, SkinStorage skinStorage, SkinRefresher refresher) {
+    public SkinListener(Logger logger, PluginConfig config, SkinService skinService, SkinStorage skinStorage, SkinRefresher refresher) {
+        this.config = config;
         this.refresher = refresher;
         this.logger = logger;
         this.skinService = skinService;
@@ -39,6 +44,9 @@ public class SkinListener {
      * donc plus aucune reflection n'est necessaire.
      * <p>
      * EventTask.resumeWhenComplete remplace le couple registerIntent/completeIntent.
+     * <p>
+     * Au bout de connexion-attente-secondes, le joueur entre avec son dernier skin : ni Mojang ni MineSkin ne retiennent une
+     * connexion. Le skin demande continue de se preparer, il sert a la connexion suivante.
      */
     @Subscribe(order = PostOrder.LATE)
     public EventTask onGameProfileRequest(GameProfileRequestEvent event) {
@@ -50,6 +58,14 @@ public class SkinListener {
         refresher.original(playerName, currentSkin);
 
         CompletableFuture<Void> work = skinService.getSkinData(playerName, playerUUID, currentSkin)
+            .orTimeout(config.getLoginWaitSeconds(), TimeUnit.SECONDS)
+            .exceptionallyCompose(error -> {
+                if (!(error instanceof TimeoutException)) {
+                    return CompletableFuture.failedFuture(error);
+                }
+                logger.info("Skin de {} pas pret a temps (Mojang ou MineSkin ne repond pas) : il entre avec son dernier skin.", playerName);
+                return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID));
+            })
             .thenAccept(targetSkinOptional -> {
                 // Skin que le joueur aura sur le reseau : celui choisi, sinon celui du profil (connexion premium).
                 // Enregistre a chaque connexion : c'est lui que les serveurs affichent quand le joueur est hors ligne.

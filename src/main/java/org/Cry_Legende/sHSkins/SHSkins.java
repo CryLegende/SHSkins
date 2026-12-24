@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit;
 )
 public final class SHSkins {
 
-    public static final String VERSION = "3.5.1";
+    public static final String VERSION = "3.5.2";
 
     private final ProxyServer proxy;
     private final Logger logger;
@@ -84,7 +84,7 @@ public final class SHSkins {
 
         SkinRefresher refresher = new SkinRefresher(this, proxy, logger, messages, skinService, skinStorage);
         proxy.getEventManager().register(this, refresher);
-        proxy.getEventManager().register(this, new SkinListener(logger, skinService, skinStorage, refresher));
+        proxy.getEventManager().register(this, new SkinListener(logger, pluginConfig, skinService, skinStorage, refresher));
         proxy.getCommandManager().register(
             proxy.getCommandManager().metaBuilder("skin").aliases("skins").plugin(this).build(),
             new SkinCommand(messages, refresher));
