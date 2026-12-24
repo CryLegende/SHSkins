@@ -72,7 +72,8 @@ public class PluginConfig {
         this.mineskinApiKey = string(section(root, "mineskin"), "api-key", "");
         this.debug = bool(root, "debug", false);
         this.skinCooldownSeconds = integer(root, "skin-cooldown-seconds", 10);
-        this.loginWaitSeconds = Math.max(1, integer(root, "connexion-attente-secondes", 3));
+        // Un pseudo choisi sur l'écran de connexion attend deux fois (le sien et celui du launcher), et le proxy coupe une connexion à 30 secondes
+        this.loginWaitSeconds = Math.clamp(integer(root, "connexion-attente-secondes", 3), 1, 10);
         Map<String, Object> db = section(root, "base-de-donnees");
         this.database = new SkinDatabase.Settings(
             string(db, "url", "jdbc:mariadb://127.0.0.1:3306/Global"),

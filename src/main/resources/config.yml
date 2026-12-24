@@ -54,8 +54,8 @@ base-de-donnees:
   utilisateur: "shskins"
   mot-de-passe: "CHANGE_ME"
 
-# Secondes pendant lesquelles l'arrivée d'un joueur attend son skin. Mojang ou MineSkin ne répond pas : passé ce délai, il entre
-# avec le dernier skin enregistré, et le nouveau sert à sa connexion suivante.
+# Secondes pendant lesquelles l'arrivée d'un joueur attend son skin, de 1 à 10. Mojang ou MineSkin ne répond pas : passé ce délai, il
+# entre avec le dernier skin enregistré, et le nouveau sert à sa connexion suivante.
 connexion-attente-secondes: 3
 
 # Secondes minimum entre deux /skin d'un même joueur.
