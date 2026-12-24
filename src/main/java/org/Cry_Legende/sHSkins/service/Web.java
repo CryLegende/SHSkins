@@ -20,10 +20,13 @@ public final class Web {
     private Web() {
     }
 
-    /** La réponse entière dans ce délai, connexion comprise, sinon {@link HttpTimeoutException}. */
+    /**
+     * La réponse entière dans ce délai, connexion comprise, sinon {@link HttpTimeoutException}. La suite tourne dans le pool commun,
+     * jamais sur le fil qui compte les délais de toute la machine Java : elle peut lire la base.
+     */
     public static <T> CompletableFuture<HttpResponse<T>> async(HttpClient http, HttpRequest request, HttpResponse.BodyHandler<T> body, int seconds) {
         CompletableFuture<HttpResponse<T>> call = http.sendAsync(request, body);
-        return call.copy().orTimeout(seconds, TimeUnit.SECONDS).handle((response, error) -> {
+        return call.copy().orTimeout(seconds, TimeUnit.SECONDS).handleAsync((response, error) -> {
             if (error == null) {
                 return response;
             }

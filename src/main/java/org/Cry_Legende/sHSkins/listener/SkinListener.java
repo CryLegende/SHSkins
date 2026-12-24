@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
@@ -75,12 +74,14 @@ public class SkinListener {
     }
 
     private CompletableFuture<Optional<SkinData>> inTime(CompletableFuture<Optional<SkinData>> choice, String playerName, UUID playerUUID) {
-        return choice.orTimeout(MAX_SECONDS, TimeUnit.SECONDS).exceptionally(error -> {
+        return choice.orTimeout(MAX_SECONDS, TimeUnit.SECONDS).exceptionallyCompose(error -> {
             if (!(error instanceof TimeoutException)) {
-                throw error instanceof CompletionException e ? e : new CompletionException(error);
+                return CompletableFuture.failedFuture(error);
             }
             logger.warn("Skin de {} : pas de reponse en {} s, il entre avec le dernier enregistre.", playerName, MAX_SECONDS);
-            return skinStorage.getSkin(playerUUID);
+            // La base peut etre la cause : quelques secondes pour elle, puis le joueur entre avec les textures de son profil
+            return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID))
+                .completeOnTimeout(Optional.empty(), 5, TimeUnit.SECONDS);
         });
     }
 
