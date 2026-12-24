@@ -214,8 +214,8 @@ public final class MojangAccount implements TextureHost {
     }
 
     private JsonObject profile(String minecraft) throws IOException, InterruptedException {
-        HttpResponse<String> response = http.send(request(MINECRAFT + "/minecraft/profile").header("Authorization", "Bearer " + minecraft)
-            .GET().build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = Web.send(http, request(MINECRAFT + "/minecraft/profile").header("Authorization", "Bearer " + minecraft)
+            .GET().build(), HttpResponse.BodyHandlers.ofString(), 30);
         if (response.statusCode() == 404) {
             throw new IOException("ce compte n'a pas Minecraft Java");
         }
@@ -303,7 +303,7 @@ public final class MojangAccount implements TextureHost {
                 pace.sent(System.currentTimeMillis());
                 HttpResponse<String> response;
                 try {
-                    response = http.send(skin(png, minecraft), HttpResponse.BodyHandlers.ofString());
+                    response = Web.send(http, skin(png, minecraft), HttpResponse.BodyHandlers.ofString(), 30);
                 } catch (IOException e) {
                     if (attempt >= TRIES) {
                         pace.refused(System.currentTimeMillis(), 0);
@@ -417,15 +417,15 @@ public final class MojangAccount implements TextureHost {
     }
 
     private static HttpRequest.Builder request(String url) {
-        return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30))
+        return HttpRequest.newBuilder(URI.create(url))
             .header("User-Agent", USER_AGENT).header("Accept", "application/json");
     }
 
     private JsonObject form(String url, Map<String, String> fields) throws IOException, InterruptedException {
         StringJoiner body = new StringJoiner("&");
         fields.forEach((name, value) -> body.add(URLEncoder.encode(name, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8)));
-        HttpResponse<String> response = http.send(request(url).header("Content-Type", "application/x-www-form-urlencoded")
-            .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = Web.send(http, request(url).header("Content-Type", "application/x-www-form-urlencoded")
+            .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(), HttpResponse.BodyHandlers.ofString(), 30);
         JsonObject answer = json(response.body());
         if (answer == null) {
             throw new IOException("réponse illisible de Microsoft (" + response.statusCode() + ")");
@@ -438,8 +438,8 @@ public final class MojangAccount implements TextureHost {
         if (bearer != null) {
             request.header("Authorization", "Bearer " + bearer);
         }
-        HttpResponse<String> response = http.send(request.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
-            HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = Web.send(http, request.POST(HttpRequest.BodyPublishers.ofString(body.toString())).build(),
+            HttpResponse.BodyHandlers.ofString(), 30);
         JsonObject answer = json(response.body());
         return new Answer(response.statusCode(), answer == null ? new JsonObject() : answer, retryAfter(response));
     }

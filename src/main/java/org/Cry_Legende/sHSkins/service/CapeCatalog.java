@@ -10,7 +10,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -83,10 +82,9 @@ public class CapeCatalog {
             .uri(URI.create(ME_CAPES))
             .header("User-Agent", userAgent)
             .header("Authorization", "Bearer " + key)
-            .timeout(Duration.ofSeconds(10))
             .build();
 
-        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        Web.async(httpClient, request, HttpResponse.BodyHandlers.ofString(), 10)
             .thenAccept(response -> {
                 if (response.statusCode() != 200) {
                     // Liste precedente gardee : une panne de MineSkin ne doit pas retirer les capes

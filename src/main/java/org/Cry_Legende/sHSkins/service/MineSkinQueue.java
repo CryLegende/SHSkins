@@ -98,7 +98,7 @@ public final class MineSkinQueue implements TextureHost {
             JsonObject body;
             int status;
             try {
-                HttpResponse<String> response = http.send(post(png), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = Web.send(http, post(png), HttpResponse.BodyHandlers.ofString(), 30);
                 status = response.statusCode();
                 body = json(response.body());
             } catch (IOException e) {
@@ -132,7 +132,7 @@ public final class MineSkinQueue implements TextureHost {
         for (int i = 0; i < 100; i++) {
             Thread.sleep(600);
             try {
-                JsonObject body = json(http.send(request(API + "/" + job).build(), HttpResponse.BodyHandlers.ofString()).body());
+                JsonObject body = json(Web.send(http, request(API + "/" + job).build(), HttpResponse.BodyHandlers.ofString(), 30).body());
                 JsonElement status = path(body, "job", "status");
                 if (status != null && status.getAsString().equals("failed")) {
                     return null;
@@ -195,7 +195,7 @@ public final class MineSkinQueue implements TextureHost {
     }
 
     private HttpRequest.Builder request(String url) {
-        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url))
             .header("User-Agent", USER_AGENT).header("Accept", "application/json");
         if (key != null && !key.isBlank()) {
             request.header("Authorization", "Bearer " + key);

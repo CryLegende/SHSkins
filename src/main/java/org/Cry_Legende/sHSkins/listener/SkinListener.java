@@ -16,10 +16,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class SkinListener {
 
     private static final String TEXTURES = "textures";
+    /** Au-delà, le joueur entre avec son dernier skin : le proxy coupe une connexion muette au bout de 30 secondes. */
+    private static final int MAX_SECONDS = 15;
 
     private final Logger logger;
     private final SkinService skinService;
@@ -33,13 +38,7 @@ public class SkinListener {
         this.skinStorage = skinStorage;
     }
 
-    /**
-     * Equivalent Velocity du LoginEvent(LOWEST) + reflection sur InitialHandler.loginProfile
-     * de la version BungeeCord. Velocity expose directement le GameProfile en ecriture,
-     * donc plus aucune reflection n'est necessaire.
-     * <p>
-     * EventTask.resumeWhenComplete remplace le couple registerIntent/completeIntent.
-     */
+    /** La connexion attend que les textures du joueur soient choisies, puis les pose sur son profil. */
     @Subscribe(order = PostOrder.LATE)
     public EventTask onGameProfileRequest(GameProfileRequestEvent event) {
         GameProfile originalProfile = event.getGameProfile();
@@ -49,7 +48,7 @@ public class SkinListener {
         Optional<SkinData> currentSkin = getExistingSkin(originalProfile);
         refresher.original(playerName, currentSkin);
 
-        CompletableFuture<Void> work = skinService.getSkinData(playerName, playerUUID, currentSkin)
+        CompletableFuture<Void> work = inTime(skinService.getSkinData(playerName, playerUUID, currentSkin), playerName, playerUUID)
             .thenAccept(targetSkinOptional -> {
                 // Skin que le joueur aura sur le reseau : celui choisi, sinon celui du profil (connexion premium).
                 // Enregistre a chaque connexion : c'est lui que les serveurs affichent quand le joueur est hors ligne.
@@ -73,6 +72,16 @@ public class SkinListener {
             });
 
         return EventTask.resumeWhenComplete(work);
+    }
+
+    private CompletableFuture<Optional<SkinData>> inTime(CompletableFuture<Optional<SkinData>> choice, String playerName, UUID playerUUID) {
+        return choice.orTimeout(MAX_SECONDS, TimeUnit.SECONDS).exceptionally(error -> {
+            if (!(error instanceof TimeoutException)) {
+                throw error instanceof CompletionException e ? e : new CompletionException(error);
+            }
+            logger.warn("Skin de {} : pas de reponse en {} s, il entre avec le dernier enregistre.", playerName, MAX_SECONDS);
+            return skinStorage.getSkin(playerUUID);
+        });
     }
 
     /**

@@ -29,7 +29,7 @@ Utilisé sur : **Opale · Proxy**.
 
 1. le skin envoyé sur le site (skin-api), généré par MineSkin avec la cape choisie sur le profil ;
 2. sinon le skin du compte Minecraft du même pseudo, avec sa cape, régénéré seulement si le joueur a choisi une autre cape (ou aucune) ;
-3. si le site ou Mojang ne répond pas : le dernier skin enregistré du joueur.
+3. si le site ou Mojang ne répond pas, ou si le tout prend plus de 15 secondes : le dernier skin enregistré du joueur.
 
 Le skin appliqué (ou celui déjà porté par une connexion premium) est enregistré dans `shskins_skins` avec le pseudo. La dernière réponse de Mojang pour le pseudo est gardée dans `shskins_accounts` : un joueur déjà venu se connecte sans attendre Mojang, la réponse est relue en arrière-plan.
 

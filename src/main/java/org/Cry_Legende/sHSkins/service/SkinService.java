@@ -22,7 +22,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
@@ -31,6 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.regex.Pattern;
 
 /**
@@ -343,7 +343,7 @@ public class SkinService {
             return completed(Fetched.error());
         }
 
-        return httpClient.sendAsync(request.get(), HttpResponse.BodyHandlers.ofByteArray())
+        return Web.async(httpClient, request.get(), HttpResponse.BodyHandlers.ofByteArray(), 5)
             .thenApply(response -> {
                 Status status = siteStatus(response.statusCode(), response.headers().firstValue("Content-Type").orElse(""), response.body());
                 if (status == Status.ERROR) {
@@ -352,7 +352,7 @@ public class SkinService {
                 return new Fetched<>(status, status == Status.FOUND ? response.body() : null);
             })
             .exceptionally(exception -> {
-                logger.warn("Erreur de connexion a l'API des skins pour " + playerName, exception);
+                logger.warn("API des skins injoignable pour {} : {}", playerName, reason(exception));
                 return Fetched.error();
             });
     }
@@ -380,7 +380,7 @@ public class SkinService {
             return completed(CapeChoice.AUTO);
         }
 
-        return httpClient.sendAsync(request.get(), HttpResponse.BodyHandlers.ofString())
+        return Web.async(httpClient, request.get(), HttpResponse.BodyHandlers.ofString(), 5)
             .thenApply(response -> {
                 if (response.statusCode() != 200) {
                     return CapeChoice.AUTO;
@@ -402,7 +402,6 @@ public class SkinService {
             return Optional.of(HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .header("User-Agent", USER_AGENT)
-                .timeout(Duration.ofSeconds(5))
                 .build());
         } catch (IllegalArgumentException e) {
             // URL de config invalide : sans ce garde, l'exception remonterait dans l'evenement de connexion de chaque joueur
@@ -438,8 +437,7 @@ public class SkinService {
     private CompletableFuture<Generation> requestMineSkin(SkinSource source, Optional<String> cape) {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
             .uri(URI.create(MINESKIN_GENERATE))
-            .header("User-Agent", USER_AGENT)
-            .timeout(Duration.ofSeconds(10));
+            .header("User-Agent", USER_AGENT);
         if (!config.getMineskinApiKey().isBlank()) {
             builder.header("Authorization", "Bearer " + config.getMineskinApiKey());
         }
@@ -457,7 +455,7 @@ public class SkinService {
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
         }
 
-        return httpClient.sendAsync(builder.build(), HttpResponse.BodyHandlers.ofString())
+        return Web.async(httpClient, builder.build(), HttpResponse.BodyHandlers.ofString(), 10)
             .thenApply(response -> {
                 if (response.statusCode() == 200) {
                     try {
@@ -481,11 +479,8 @@ public class SkinService {
             })
             .exceptionally(exception -> {
                 // Délai dépassé ou coupure : une ligne suffit, la trace complète ne sert que pour une autre erreur
-                Throwable cause = exception instanceof java.util.concurrent.CompletionException && exception.getCause() != null
-                    ? exception.getCause() : exception;
-                if (cause instanceof java.net.http.HttpTimeoutException || cause instanceof java.net.ConnectException
-                        || cause instanceof java.io.IOException) {
-                    logger.warn("L'API MineSkin v2 n'a pas répondu ({}) : skin non généré.", cause.getClass().getSimpleName());
+                if (exception.getCause() instanceof java.io.IOException) {
+                    logger.warn("L'API MineSkin v2 n'a pas répondu ({}) : skin non généré.", reason(exception));
                 } else {
                     logger.error("Impossible de contacter l'API MineSkin v2", exception);
                 }
@@ -513,10 +508,9 @@ public class SkinService {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("https://api.minecraftservices.com/minecraft/profile/lookup/name/" + playerName))
             .header("User-Agent", USER_AGENT)
-            .timeout(Duration.ofSeconds(5))
             .build();
 
-        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return Web.async(httpClient, request, HttpResponse.BodyHandlers.ofString(), 5)
             .thenApply(response -> {
                 if (response.statusCode() == 200) {
                     try {
@@ -534,7 +528,7 @@ public class SkinService {
                 return Fetched.<String>error();
             })
             .exceptionally(exception -> {
-                logger.warn("Erreur de connexion a l'API Mojang", exception);
+                logger.warn("API de Mojang injoignable : {}", reason(exception));
                 return Fetched.error();
             });
     }
@@ -544,10 +538,9 @@ public class SkinService {
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create(url))
             .header("User-Agent", USER_AGENT)
-            .timeout(Duration.ofSeconds(5))
             .build();
 
-        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+        return Web.async(httpClient, request, HttpResponse.BodyHandlers.ofString(), 5)
             .thenApply(response -> {
                 if (response.statusCode() == 200) {
                     try {
@@ -572,7 +565,7 @@ public class SkinService {
                 return Fetched.<SkinData>error();
             })
             .exceptionally(exception -> {
-                logger.warn("Erreur de connexion a l'API Mojang", exception);
+                logger.warn("API de Mojang injoignable : {}", reason(exception));
                 return Fetched.error();
             });
     }
@@ -594,6 +587,12 @@ public class SkinService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Une ligne : le site ou Mojang en panne, c'est une erreur par connexion. */
+    private static String reason(Throwable exception) {
+        Throwable cause = exception instanceof CompletionException && exception.getCause() != null ? exception.getCause() : exception;
+        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
     }
 
     private static <T> CompletableFuture<T> completed(T value) {

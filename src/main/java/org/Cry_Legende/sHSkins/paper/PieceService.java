@@ -8,6 +8,7 @@ import org.Cry_Legende.sHSkins.service.MineSkinQueue;
 import org.Cry_Legende.sHSkins.service.MojangAccount;
 import org.Cry_Legende.sHSkins.service.SkinCutter;
 import org.Cry_Legende.sHSkins.service.TextureHost;
+import org.Cry_Legende.sHSkins.service.Web;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
 import org.slf4j.Logger;
 
@@ -360,9 +361,8 @@ public final class PieceService {
 
     /** L'image d'une texture de textures.minecraft.net (sans aucune limite). */
     private byte[] download(String hash) throws IOException, InterruptedException {
-        HttpResponse<byte[]> response = http.send(HttpRequest.newBuilder(URI.create("https://textures.minecraft.net/texture/" + hash))
-                .timeout(Duration.ofSeconds(20)).header("User-Agent", "SHSkins/" + SHSkins.VERSION).build(),
-            HttpResponse.BodyHandlers.ofByteArray());
+        HttpResponse<byte[]> response = Web.send(http, HttpRequest.newBuilder(URI.create("https://textures.minecraft.net/texture/" + hash))
+                .header("User-Agent", "SHSkins/" + SHSkins.VERSION).build(), HttpResponse.BodyHandlers.ofByteArray(), 20);
         if (response.statusCode() != 200) {
             throw new IOException("texture " + hash + " introuvable (" + response.statusCode() + ")");
         }
