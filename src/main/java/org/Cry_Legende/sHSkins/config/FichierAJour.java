@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHSkins.config;
 
+import org.Cry_Legende.socle.FusionYaml;
 import org.slf4j.Logger;
 import org.yaml.snakeyaml.Yaml;
 

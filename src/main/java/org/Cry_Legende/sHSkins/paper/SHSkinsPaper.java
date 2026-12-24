@@ -7,6 +7,7 @@ import org.Cry_Legende.sHSkins.config.Messages;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.service.MojangAccount;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -58,6 +59,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
 
     @Override
     public void onEnable() {
+        Socle.demarrer(this);
         File configFile = new File(getDataFolder(), "config.yml");
         try {
             settings = PaperSettings.load(configFile, getSLF4JLogger());
