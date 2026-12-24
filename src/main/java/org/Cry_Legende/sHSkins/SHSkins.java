@@ -59,8 +59,7 @@ public final class SHSkins {
     public void onProxyInitialize(ProxyInitializeEvent event) {
 
         this.pluginConfig = new PluginConfig(dataFolder, logger);
-        // messages.yml est cree au premier demarrage, avec le texte de /skin de l'ancien config.yml
-        this.messages = new Messages(dataFolder, logger, pluginConfig.getLegacySkinCommandMessage());
+        this.messages = new Messages(dataFolder, logger, "messages.yml");
         this.skinCache = new SkinCache(pluginConfig);
         SkinDatabase database = new SkinDatabase(pluginConfig.getDatabase(), logger);
         database.check();

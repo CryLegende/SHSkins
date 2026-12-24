@@ -1,12 +1,10 @@
 package org.Cry_Legende.sHSkins.config;
 
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
+import org.Cry_Legende.socle.FichierYaml;
 import org.slf4j.Logger;
-import org.yaml.snakeyaml.Yaml;
 
-import java.io.InputStream;
-import java.io.StringReader;
-import java.nio.file.Files;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -29,8 +27,6 @@ public class PluginConfig {
     private volatile int skinCooldownSeconds;
     /** Lue au demarrage seulement : changer la base demande un redemarrage du proxy. */
     private volatile SkinDatabase.Settings database;
-    /** Ancien texte de /skin (commande-skin.message), repris dans messages.yml a la premiere creation. */
-    private volatile String legacySkinCommandMessage;
 
     public PluginConfig(Path dataFolder, Logger logger) {
         this.dataFolder = dataFolder;
@@ -43,27 +39,12 @@ public class PluginConfig {
      * les valeurs par defaut servent.
      */
     public void loadConfig() {
-        Path file = dataFolder.resolve("config.yml");
         try {
-            Files.createDirectories(dataFolder);
-            if (!Files.exists(file)) {
-                try (InputStream in = getClass().getClassLoader().getResourceAsStream("config.yml")) {
-                    if (in != null) {
-                        Files.copy(in, file);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            logger.error("Could not create config.yml", e);
+            prepareReload().run();
+        } catch (ConfigException e) {
+            logger.error("{}. Les valeurs par défaut s'appliquent.", e.getMessage());
+            apply(Map.of());
         }
-
-        Map<String, Object> root = Map.of();
-        try {
-            root = read(file, logger);
-        } catch (Exception e) {
-            logger.error("Could not load config.yml", e);
-        }
-        apply(root);
     }
 
     /**
@@ -72,20 +53,12 @@ public class PluginConfig {
      * configuration en cours reste en place.
      */
     public Runnable prepareReload() throws ConfigException {
-        Map<String, Object> root;
         try {
-            root = read(dataFolder.resolve("config.yml"), logger);
-        } catch (Exception e) {
+            Map<String, Object> root = FichierYaml.charger(dataFolder, "config.yml", logger::info, logger::warn);
+            return () -> apply(root);
+        } catch (IOException e) {
             throw new ConfigException("config.yml", e);
         }
-        return () -> apply(root);
-    }
-
-    /** config.yml, complete des options nouvelles du jar puis lu. */
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> read(Path file, Logger logger) throws Exception {
-        Object loaded = new Yaml().load(new StringReader(FichierAJour.lire(file, "config.yml", logger)));
-        return loaded instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
     }
 
     private void apply(Map<String, Object> root) {
@@ -97,7 +70,6 @@ public class PluginConfig {
         this.cacheExpireMinutes = integer(cache, "expire-after-write-minutes", 60);
         this.cacheMaxSize = integer(cache, "maximum-size", 1000);
         this.mineskinApiKey = string(section(root, "mineskin"), "api-key", "");
-        this.legacySkinCommandMessage = string(section(root, "commande-skin"), "message", null);
         this.debug = bool(root, "debug", false);
         this.skinCooldownSeconds = integer(root, "skin-cooldown-seconds", 10);
         Map<String, Object> db = section(root, "base-de-donnees");
@@ -162,10 +134,5 @@ public class PluginConfig {
 
     public SkinDatabase.Settings getDatabase() {
         return database;
-    }
-
-    /** Ancien texte de /skin lu dans config.yml, ou null : sert seulement a creer messages.yml. */
-    public String getLegacySkinCommandMessage() {
-        return legacySkinCommandMessage;
     }
 }

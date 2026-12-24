@@ -68,7 +68,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
             Bukkit.getPluginManager().disablePlugin(this);
             return;
         }
-        messages = new Messages(getDataFolder().toPath(), getSLF4JLogger(), "paper/messages.yml", null);
+        messages = new Messages(getDataFolder().toPath(), getSLF4JLogger(), "paper/messages.yml");
 
         database = new SkinDatabase(settings.database(), getSLF4JLogger());
         registry = new SkinRegistry(database, getSLF4JLogger());

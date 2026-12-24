@@ -1,8 +1,8 @@
 package org.Cry_Legende.sHSkins.paper;
 
 import org.Cry_Legende.sHSkins.config.ConfigException;
-import org.Cry_Legende.sHSkins.config.FichierAJour;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
+import org.Cry_Legende.socle.FichierYaml;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.slf4j.Logger;
 
@@ -37,7 +37,7 @@ public record PaperSettings(SkinDatabase.Settings database, int refreshSeconds, 
     public static PaperSettings load(File file, Logger logger) throws ConfigException {
         YamlConfiguration yaml = new YamlConfiguration();
         try {
-            yaml.loadFromString(FichierAJour.lire(file.toPath(), "paper/config.yml", logger));
+            yaml.loadFromString(FichierYaml.texte(file.toPath(), "paper/config.yml", logger::info, logger::warn));
         } catch (Exception e) {
             throw new ConfigException(file.getName(), e);
         }

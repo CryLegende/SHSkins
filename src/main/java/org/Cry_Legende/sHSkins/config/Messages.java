@@ -2,15 +2,10 @@ package org.Cry_Legende.sHSkins.config;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.FichierYaml;
 import org.slf4j.Logger;
-import org.yaml.snakeyaml.DumperOptions;
-import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -22,8 +17,6 @@ import java.util.Map;
 public final class Messages {
 
     private static final String RESOURCE = "messages.yml";
-    /** Cle du texte de /skin, reprise de l'ancien commande-skin.message de config.yml. */
-    private static final String SKIN_COMMAND = "skin-command";
 
     // extractUrls rend le lien du site cliquable dans le chat
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
@@ -38,37 +31,22 @@ public final class Messages {
     private volatile Map<String, String> texts;
 
     /**
-     * Cree messages.yml s'il n'existe pas (le fichier du jar, avec le texte de /skin de l'ancien config.yml quand il
-     * y en a un), y ajoute les messages nouveaux du jar puis le lit. Un fichier illisible est signale et les textes du
-     * jar servent.
-     */
-    public Messages(Path dataFolder, Logger logger, String legacySkinCommand) {
-        this(dataFolder, logger, RESOURCE, legacySkinCommand);
-    }
-
-    /**
+     * Cree messages.yml s'il n'existe pas, y ajoute les messages nouveaux du jar puis le lit. Un fichier illisible est signale et les
+     * textes du jar servent.
+     *
      * @param jarResource fichier du jar qui sert de modele et de textes par defaut (le proxy et les serveurs Paper
      *                    n'ont pas les memes messages)
      */
-    public Messages(Path dataFolder, Logger logger, String jarResource, String legacySkinCommand) {
+    public Messages(Path dataFolder, Logger logger, String jarResource) {
         this.file = dataFolder.resolve(RESOURCE);
         this.jarResource = jarResource;
         this.logger = logger;
-        String jar = jarText(jarResource);
-        this.defaults = flatten(parse(jar));
-        if (!Files.exists(file)) {
-            try {
-                Files.createDirectories(dataFolder);
-                Files.writeString(file, withSkinCommand(jar, legacySkinCommand), StandardCharsets.UTF_8);
-            } catch (IOException e) {
-                logger.error("Could not create messages.yml", e);
-            }
-        }
+        this.defaults = jar(jarResource);
         Map<String, String> loaded = defaults;
         try {
             loaded = merge(read());
         } catch (ConfigException e) {
-            logger.error("messages.yml illisible, textes du jar utilises : {}", e.getMessage());
+            logger.error("{}. Les textes du jar servent.", e.getMessage());
         }
         this.texts = loaded;
     }
@@ -103,10 +81,8 @@ public final class Messages {
 
     private Map<String, Object> read() throws ConfigException {
         try {
-            return parse(FichierAJour.lire(file, jarResource, logger));
+            return FichierYaml.lire(RESOURCE, FichierYaml.texte(file, jarResource, logger::info, logger::warn));
         } catch (IOException e) {
-            throw new ConfigException(RESOURCE, e);
-        } catch (RuntimeException e) {
             throw new ConfigException(RESOURCE, e);
         }
     }
@@ -116,12 +92,6 @@ public final class Messages {
         merged.putAll(flatten(fileValues));
         merged.values().removeIf(String::isEmpty);
         return merged;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> parse(String yaml) {
-        Object loaded = new Yaml().load(new StringReader(yaml));
-        return loaded instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of();
     }
 
     private static Map<String, String> flatten(Map<String, Object> values) {
@@ -134,28 +104,11 @@ public final class Messages {
         return out;
     }
 
-    private static String jarText(String resource) {
-        try (InputStream in = Messages.class.getClassLoader().getResourceAsStream(resource)) {
-            return in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    private static Map<String, String> jar(String resource) {
+        try {
+            return flatten(FichierYaml.lire(resource, FichierYaml.duJar(resource)));
         } catch (IOException e) {
-            return "";
+            return Map.of();
         }
-    }
-
-    /** Le fichier du jar, dont la ligne skin-command prend l'ancien texte de /skin quand il existe. */
-    private static String withSkinCommand(String jar, String legacy) {
-        if (legacy == null || legacy.isEmpty()) {
-            return jar;
-        }
-        DumperOptions options = new DumperOptions();
-        options.setDefaultScalarStyle(DumperOptions.ScalarStyle.DOUBLE_QUOTED);
-        options.setWidth(Integer.MAX_VALUE);
-        String quoted = new Yaml(options).dump(legacy).strip();
-        StringBuilder out = new StringBuilder();
-        for (String line : jar.split("\n", -1)) {
-            out.append(line.startsWith(SKIN_COMMAND + ":") ? SKIN_COMMAND + ": " + quoted : line).append('\n');
-        }
-        out.setLength(out.length() - 1);
-        return out.toString();
     }
 }
