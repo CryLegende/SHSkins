@@ -250,16 +250,14 @@ public final class MineSkinQueue implements TextureHost {
         }
     }
 
-    private static String hash(JsonObject body) {
+    /** Empreinte de la texture deposee ; null si la reponse n'en donne pas une vraie : elle serait enregistree et servie telle quelle. */
+    static String hash(JsonObject body) {
         JsonElement hash = path(body, "skin", "texture", "hash", "skin");
-        if (hash != null && hash.isJsonPrimitive()) {
-            return hash.getAsString();
-        }
-        JsonElement url = path(body, "skin", "texture", "url", "skin");
-        if (url == null || !url.isJsonPrimitive()) {
+        JsonElement given = hash != null && hash.isJsonPrimitive() ? hash : path(body, "skin", "texture", "url", "skin");
+        if (given == null || !given.isJsonPrimitive()) {
             return null;
         }
-        String text = url.getAsString();
-        return text.substring(text.lastIndexOf('/') + 1);
+        String text = given.getAsString().substring(given.getAsString().lastIndexOf('/') + 1);
+        return text.matches("[0-9a-f]{20,}") ? text : null;
     }
 }
