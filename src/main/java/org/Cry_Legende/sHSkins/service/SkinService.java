@@ -50,7 +50,7 @@ public class SkinService {
     private static final Pattern MOJANG_NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
     private static final String MINESKIN_GENERATE = "https://api.mineskin.org/v2/generate";
 
-    private enum Status { FOUND, ABSENT, ERROR }
+    enum Status { FOUND, ABSENT, ERROR }
 
     /**
      * Reponse d'une source : trouvee, absente (reponse nette : pas de skin, pas de compte) ou injoignable.
@@ -345,21 +345,27 @@ public class SkinService {
 
         return httpClient.sendAsync(request.get(), HttpResponse.BodyHandlers.ofByteArray())
             .thenApply(response -> {
-                Optional<String> contentType = response.headers().firstValue("Content-Type");
-                if (response.statusCode() == 404 || contentType.map(type -> type.contains("application/json")).orElse(false)) {
-                    // skin-api repond en JSON 404 quand le joueur n'a pas envoye de skin
-                    return Fetched.<byte[]>absent();
+                Status status = siteStatus(response.statusCode(), response.headers().firstValue("Content-Type").orElse(""), response.body());
+                if (status == Status.ERROR) {
+                    debug("API des skins en erreur pour " + playerName + " (Code: " + response.statusCode() + ")");
                 }
-                if (response.statusCode() == 200 && response.body() != null && response.body().length > 0) {
-                    return Fetched.found(response.body());
-                }
-                debug("API des skins injoignable pour " + playerName + " (Code: " + response.statusCode() + ")");
-                return Fetched.<byte[]>error();
+                return new Fetched<>(status, status == Status.FOUND ? response.body() : null);
             })
             .exceptionally(exception -> {
                 logger.warn("Erreur de connexion a l'API des skins pour " + playerName, exception);
                 return Fetched.error();
             });
+    }
+
+    /**
+     * Ce que dit le site. skin-api repond en JSON 404 quand le joueur n'a pas envoye de skin. Toute autre erreur (site en panne ou
+     * trop sollicite, en JSON aussi) et tout ce qui n'est pas une image ne disent rien du joueur : il garde son dernier skin.
+     */
+    static Status siteStatus(int code, String contentType, byte[] body) {
+        if (code == 404 || (code == 200 && contentType.contains("application/json"))) {
+            return Status.ABSENT;
+        }
+        return code == 200 && SkinImage.isSkin(body) ? Status.FOUND : Status.ERROR;
     }
 
     /**

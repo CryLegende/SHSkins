@@ -7,12 +7,28 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.HexFormat;
 
 /** Empreintes d'un skin refusé par le staff : celle des pixels de l'image du site, celle de la texture appliquée. */
 public final class SkinImage {
 
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+    /** Côté maximal d'une image lue, en pixels : un skin en fait 64, et une image géante remplirait la mémoire du proxy. */
+    private static final int MAX_SIDE = 1024;
+
     private SkinImage() {
+    }
+
+    /** Une image PNG, d'une taille de skin. Lu dans son en-tête, sans la décoder. */
+    public static boolean isSkin(byte[] data) {
+        if (data == null || data.length < 24 || !Arrays.equals(data, 0, PNG.length, PNG, 0, PNG.length)) {
+            return false;
+        }
+        ByteBuffer header = ByteBuffer.wrap(data);
+        int width = header.getInt(16);
+        int height = header.getInt(20);
+        return width > 0 && width <= MAX_SIDE && height > 0 && height <= MAX_SIDE;
     }
 
     /**
