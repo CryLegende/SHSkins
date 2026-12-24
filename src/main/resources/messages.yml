@@ -1,7 +1,7 @@
-# Messages de SHSkins, codes couleur &. Un message vide ("") n'est pas envoye.
+# Messages de SHSkins, codes couleur &. Un message vide ("") n'est pas envoyé.
 #
 # Placeholders :
-#   {commands}   sous-commandes de /shskins que l'expediteur peut utiliser (usage)
+#   {commands}   sous-commandes de /shskins que l'expéditeur peut utiliser (usage)
 #   {file}       fichier illisible (reload-failed)
 #   {error}      erreur de lecture du fichier (reload-failed)
 

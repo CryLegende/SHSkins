@@ -15,9 +15,10 @@
 #                           précédente reste active. Vide aussi le cache mémoire des skins et relit les capes
 #                           MineSkin. base-de-donnees demande un redémarrage. Marche depuis la console.
 #
-# Permissions (évaluées par le gestionnaire de permissions du proxy ; sans lui, seule la console y a droit) :
-#   shskins.admin.reload    /shskins reload. shskins.admin n'est pas une permission parente sous Velocity : il faut
-#                           accorder shskins.admin.reload.
+# Permissions (évaluées par le gestionnaire de permissions du proxy ; sans lui, seule la console y a droit), à accorder une par une,
+# Velocity n'a pas de permission parente :
+#   shskins.admin.reload    /shskins reload
+#   shskins.admin.skin      /shskins remove et allow
 #
 # Le texte de /skin et les messages de /shskins sont dans messages.yml.
 

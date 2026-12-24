@@ -154,7 +154,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         if (sub.equals("reload") && sender.hasPermission(PERMISSION_RELOAD)) {
             reload(sender);
         } else if (sub.equals("info") && sender.hasPermission(PERMISSION_INFO)) {
-            info(sender, args);
+            info(sender, label, args);
         } else if (sub.equals("morceaux") && args.length > 1 && sender.hasPermission(PERMISSION_PIECES)) {
             boolean again = args[1].equalsIgnoreCase("refaire");
             pieces(sender, again && args.length > 2 ? args[2] : args[1], again && args.length > 2);
@@ -264,9 +264,9 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         }
     }
 
-    private void info(CommandSender sender, String[] args) {
+    private void info(CommandSender sender, String label, String[] args) {
         if (args.length != 2) {
-            send(sender, "info-usage");
+            send(sender, "info-usage", "label", label);
             return;
         }
         String name = args[1];
