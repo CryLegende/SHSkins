@@ -7,6 +7,7 @@ import org.Cry_Legende.sHSkins.SHSkins;
 import org.Cry_Legende.sHSkins.cache.SkinCache;
 import org.Cry_Legende.sHSkins.config.PluginConfig;
 import org.Cry_Legende.sHSkins.model.CapeChoice;
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.model.SkinImage;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
@@ -30,7 +31,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.regex.Pattern;
 
 /**
@@ -352,7 +352,7 @@ public class SkinService {
                 return new Fetched<>(status, status == Status.FOUND ? response.body() : null);
             })
             .exceptionally(exception -> {
-                logger.warn("API des skins injoignable pour {} : {}", playerName, reason(exception));
+                logger.warn("API des skins injoignable pour {} : {}", playerName, Reason.of(exception));
                 return Fetched.error();
             });
     }
@@ -389,7 +389,7 @@ public class SkinService {
                 return cape == null || cape.isJsonNull() ? CapeChoice.AUTO : CapeChoice.parse(cape.getAsString());
             })
             .exceptionally(exception -> {
-                debug("Choix de cape illisible pour " + playerName + " : " + exception.getMessage());
+                debug("Choix de cape illisible pour " + playerName + " : " + Reason.of(exception));
                 return CapeChoice.AUTO;
             });
     }
@@ -480,7 +480,7 @@ public class SkinService {
             .exceptionally(exception -> {
                 // Délai dépassé ou coupure : une ligne suffit, la trace complète ne sert que pour une autre erreur
                 if (exception.getCause() instanceof java.io.IOException) {
-                    logger.warn("L'API MineSkin v2 n'a pas répondu ({}) : skin non généré.", reason(exception));
+                    logger.warn("L'API MineSkin v2 n'a pas répondu ({}) : skin non généré.", Reason.of(exception));
                 } else {
                     logger.error("Impossible de contacter l'API MineSkin v2", exception);
                 }
@@ -516,7 +516,7 @@ public class SkinService {
                     try {
                         return Fetched.found(JsonParser.parseString(response.body()).getAsJsonObject().get("id").getAsString());
                     } catch (Exception e) {
-                        logger.warn("Erreur de parsing de l'UUID Mojang de {}: {}", playerName, e.getMessage());
+                        logger.warn("Erreur de parsing de l'UUID Mojang de {}: {}", playerName, Reason.of(e));
                         return Fetched.<String>error();
                     }
                 }
@@ -528,7 +528,7 @@ public class SkinService {
                 return Fetched.<String>error();
             })
             .exceptionally(exception -> {
-                logger.warn("API de Mojang injoignable : {}", reason(exception));
+                logger.warn("API de Mojang injoignable : {}", Reason.of(exception));
                 return Fetched.error();
             });
     }
@@ -555,7 +555,7 @@ public class SkinService {
                         }
                         return Fetched.<SkinData>absent();
                     } catch (Exception e) {
-                        logger.warn("Erreur de parsing de la reponse de Mojang pour {}: {}", mojangId, e.getMessage());
+                        logger.warn("Erreur de parsing de la reponse de Mojang pour {}: {}", mojangId, Reason.of(e));
                         return Fetched.<SkinData>error();
                     }
                 }
@@ -565,7 +565,7 @@ public class SkinService {
                 return Fetched.<SkinData>error();
             })
             .exceptionally(exception -> {
-                logger.warn("API de Mojang injoignable : {}", reason(exception));
+                logger.warn("API de Mojang injoignable : {}", Reason.of(exception));
                 return Fetched.error();
             });
     }
@@ -587,12 +587,6 @@ public class SkinService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** Une ligne : le site ou Mojang en panne, c'est une erreur par connexion. */
-    private static String reason(Throwable exception) {
-        Throwable cause = exception instanceof CompletionException && exception.getCause() != null ? exception.getCause() : exception;
-        return cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
     }
 
     private static <T> CompletableFuture<T> completed(T value) {

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.Cry_Legende.sHSkins.SHSkins;
 import org.Cry_Legende.sHSkins.api.PiecePriority;
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.slf4j.Logger;
 
 import java.io.ByteArrayOutputStream;
@@ -260,7 +261,7 @@ public final class MojangAccount implements TextureHost {
             token = null;
             fresh();
         } catch (IOException e) {
-            logger.warn("Compte {} non renouvelé : {}", account.name, e.getMessage());
+            logger.warn("Compte {} non renouvelé : {}", account.name, Reason.of(e));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -298,7 +299,7 @@ public final class MojangAccount implements TextureHost {
                     if (saved != null && pace.pausedFor(System.currentTimeMillis()) == 0) {
                         pace.refused(System.currentTimeMillis(), 0);
                     }
-                    throw e instanceof Unavailable ? e : new Unavailable(e.getMessage());
+                    throw e instanceof Unavailable ? e : new Unavailable(Reason.of(e));
                 }
                 pace.sent(System.currentTimeMillis());
                 HttpResponse<String> response;
@@ -307,7 +308,7 @@ public final class MojangAccount implements TextureHost {
                 } catch (IOException e) {
                     if (attempt >= TRIES) {
                         pace.refused(System.currentTimeMillis(), 0);
-                        throw new Unavailable("Mojang ne répond pas (" + e.getMessage() + ")");
+                        throw new Unavailable("Mojang ne répond pas (" + Reason.of(e) + ")");
                     }
                     Thread.sleep(2000L * attempt);
                     continue;
@@ -385,7 +386,7 @@ public final class MojangAccount implements TextureHost {
             return object == null || text(object, "refresh") == null ? null
                 : new Saved(text(object, "refresh"), text(object, "name"), text(object, "uuid"), number(object, "renewed", 0));
         } catch (IOException e) {
-            logger.warn("{} illisible ({})", file.getFileName(), e.getMessage());
+            logger.warn("{} illisible ({})", file.getFileName(), Reason.of(e));
             return null;
         }
     }

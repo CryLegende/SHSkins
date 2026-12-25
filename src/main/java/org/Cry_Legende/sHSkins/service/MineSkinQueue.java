@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.Cry_Legende.sHSkins.SHSkins;
 import org.Cry_Legende.sHSkins.api.PiecePriority;
+import org.Cry_Legende.sHSkins.model.Reason;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -102,7 +103,7 @@ public final class MineSkinQueue implements TextureHost {
                 status = response.statusCode();
                 body = json(response.body());
             } catch (IOException e) {
-                last = String.valueOf(e.getMessage());
+                last = Reason.of(e);
                 Thread.sleep(1500L * attempt);
                 continue;
             }

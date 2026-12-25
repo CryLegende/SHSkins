@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHSkins.storage;
 
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.slf4j.Logger;
 
@@ -65,7 +66,7 @@ public class SkinStorage {
         } catch (SQLException e) {
             if (!refusalsFailing) {
                 refusalsFailing = true;
-                logger.warn("Table des skins refuses illisible (schema.sql du depot) : {}", e.getMessage());
+                logger.warn("Table des skins refuses illisible (schema.sql du depot) : {}", Reason.of(e));
             }
         }
     }
@@ -104,7 +105,7 @@ public class SkinStorage {
             try {
                 database.warned(name);
             } catch (SQLException e) {
-                logger.warn("Retrait de skin de {} non marque comme dit : {}", name, e.getMessage());
+                logger.warn("Retrait de skin de {} non marque comme dit : {}", name, Reason.of(e));
             }
         });
         return true;
@@ -120,7 +121,7 @@ public class SkinStorage {
             return database.findSkin(playerUUID).map(SkinDatabase.StoredSkin::skin)
                 .filter(skin -> !skin.none() && !isRefused(skin));
         } catch (SQLException e) {
-            logger.warn("Lecture du skin de {} impossible : {}", playerUUID, e.getMessage());
+            logger.warn("Lecture du skin de {} impossible : {}", playerUUID, Reason.of(e));
             return Optional.empty();
         }
     }
@@ -132,7 +133,7 @@ public class SkinStorage {
             try {
                 database.saveSkin(playerUUID, playerName, skin, now);
             } catch (SQLException e) {
-                logger.warn("Skin de {} non enregistre : {}", playerName, e.getMessage());
+                logger.warn("Skin de {} non enregistre : {}", playerName, Reason.of(e));
             }
         });
     }
@@ -142,7 +143,7 @@ public class SkinStorage {
         try {
             return database.findAccount(playerUUID);
         } catch (SQLException e) {
-            logger.warn("Lecture du compte Mojang de {} impossible : {}", playerUUID, e.getMessage());
+            logger.warn("Lecture du compte Mojang de {} impossible : {}", playerUUID, Reason.of(e));
             return Optional.empty();
         }
     }
@@ -157,7 +158,7 @@ public class SkinStorage {
             try {
                 database.saveAccount(playerUUID, entry);
             } catch (SQLException e) {
-                logger.warn("Compte Mojang de {} non enregistre : {}", playerUUID, e.getMessage());
+                logger.warn("Compte Mojang de {} non enregistre : {}", playerUUID, Reason.of(e));
             }
         });
     }

@@ -4,6 +4,7 @@ import com.destroystokyo.paper.profile.ProfileProperty;
 import org.Cry_Legende.sHSkins.api.PiecePriority;
 import org.Cry_Legende.sHSkins.config.ConfigException;
 import org.Cry_Legende.sHSkins.config.Messages;
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.service.MojangAccount;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
@@ -249,7 +250,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
             if (error == null) {
                 answer(sender, "pieces-made", "player", player, "seconds", String.valueOf((System.currentTimeMillis() - started) / 1000));
             } else {
-                answer(sender, "pieces-failed", "player", player, "error", String.valueOf(error.getMessage()));
+                answer(sender, "pieces-failed", "player", player, "error", Reason.of(error));
             }
         });
     }
@@ -303,7 +304,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
                         answer(sender, "account-connected", "account", name);
                         pieces.wake();
                     } else {
-                        answer(sender, "account-failed", "error", String.valueOf(error.getMessage()));
+                        answer(sender, "account-failed", "error", Reason.of(error));
                     }
                 });
             case "deconnecter" -> {
@@ -311,7 +312,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
                     account.disconnect();
                     send(sender, "account-removed");
                 } catch (IOException e) {
-                    send(sender, "account-failed", "error", String.valueOf(e.getMessage()));
+                    send(sender, "account-failed", "error", Reason.of(e));
                 }
             }
             default -> {

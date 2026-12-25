@@ -2,6 +2,7 @@ package org.Cry_Legende.sHSkins.paper;
 
 import org.Cry_Legende.sHSkins.SHSkins;
 import org.Cry_Legende.sHSkins.api.PiecePriority;
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.model.SkinPart;
 import org.Cry_Legende.sHSkins.service.MineSkinQueue;
@@ -141,7 +142,7 @@ public final class PieceService {
         } catch (SQLException e) {
             if (!failing) {
                 failing = true;
-                logger.warn("Lecture des morceaux de skins impossible : {}", e.getMessage());
+                logger.warn("Lecture des morceaux de skins impossible : {}", Reason.of(e));
             }
         }
         if (settings.enabled()) {
@@ -380,7 +381,7 @@ public final class PieceService {
         } catch (TextureHost.Unavailable e) {
             // Le morceau repart dans la file, pour l'autre service ou pour plus tard
             if (!closed) {
-                logger.warn("Dépôt de texture remis : {}", e.getMessage());
+                logger.warn("Dépôt de texture remis : {}", Reason.of(e));
             }
         } catch (IOException | RuntimeException e) {
             refuse(task.skin, e);
@@ -400,7 +401,7 @@ public final class PieceService {
         try {
             database.savePiece(skin, part.key(), texture);
         } catch (SQLException e) {
-            logger.warn("Morceau de skin non enregistré, il sera refait au prochain démarrage : {}", e.getMessage());
+            logger.warn("Morceau de skin non enregistré, il sera refait au prochain démarrage : {}", Reason.of(e));
         }
     }
 
@@ -445,7 +446,7 @@ public final class PieceService {
             return;
         }
         refused.put(skin, System.currentTimeMillis() + RETRY_MS);
-        logger.warn("Skin {} non découpé : {}", skin, e.getMessage());
+        logger.warn("Skin {} non découpé : {}", skin, Reason.of(e));
         job.future.completeExceptionally(e);
     }
 }

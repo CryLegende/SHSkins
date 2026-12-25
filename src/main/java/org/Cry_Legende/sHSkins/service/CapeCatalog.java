@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.Cry_Legende.sHSkins.config.PluginConfig;
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.slf4j.Logger;
 
 import java.net.URI;
@@ -104,7 +105,7 @@ public class CapeCatalog {
                 usable = Map.copyOf(next);
             })
             .exceptionally(exception -> {
-                logger.warn("Impossible de lire la liste des capes MineSkin : {}", exception.getMessage());
+                logger.warn("Impossible de lire la liste des capes MineSkin : {}", Reason.of(exception));
                 return null;
             });
     }

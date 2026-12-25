@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHSkins.storage;
 
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.slf4j.Logger;
 
@@ -108,7 +109,7 @@ public final class SkinDatabase implements AutoCloseable {
             connection();
             return true;
         } catch (SQLException e) {
-            logger.error("Connexion a MariaDB impossible ({}) : {}", settings.url(), e.getMessage());
+            logger.error("Connexion a MariaDB impossible ({}) : {}", settings.url(), Reason.of(e));
             return false;
         }
     }

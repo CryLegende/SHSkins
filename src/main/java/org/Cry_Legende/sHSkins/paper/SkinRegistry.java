@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHSkins.paper;
 
+import org.Cry_Legende.sHSkins.model.Reason;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
 import org.slf4j.Logger;
@@ -65,7 +66,7 @@ public final class SkinRegistry {
         } catch (SQLException e) {
             if (!failing) {
                 failing = true;
-                logger.warn("Lecture des skins impossible, nouvel essai a la prochaine relecture : {}", e.getMessage());
+                logger.warn("Lecture des skins impossible, nouvel essai a la prochaine relecture : {}", Reason.of(e));
             }
         }
     }
