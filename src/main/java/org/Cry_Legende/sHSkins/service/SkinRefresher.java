@@ -170,18 +170,18 @@ public final class SkinRefresher {
         offer(player, skin, 0);
     }
 
-    /** Propose le skin au serveur du joueur ; occupe (menu ouvert, monture...), il le reproposera plus tard. */
+    /**
+     * Propose le skin au serveur du joueur jusqu'a ce qu'il le porte. Pas de reponse : ce serveur n'a pas SHSkins, ou le joueur est entre
+     * deux serveurs et le suivant a deja recu l'ancien skin.
+     */
     private void offer(Player player, SkinData skin, int tried) {
-        ServerConnection asked = player.getCurrentServer().orElse(null);
-        if (asked == null || tried >= TRIES || !player.isActive() || !skin.sameLook(worn(player))) {
+        if (tried >= TRIES || !player.isActive() || !skin.sameLook(worn(player))) {
             return;
         }
-        ask(player, skin, true).thenAccept(result -> {
-            boolean moved = result == NO_ANSWER && player.getCurrentServer().filter(now -> now != asked).isPresent();
-            if (moved) {
-                // il changeait de serveur a ce moment-la : le nouveau a pu recevoir l'ancien skin
-                offer(player, skin, tried + 1);
-            } else if (result == RIDING || result == BUSY) {
+        // un /skin qui attend sa reponse n'est pas interrompu
+        CompletableFuture<Integer> answer = waiting.containsKey(player.getUniqueId()) ? CompletableFuture.completedFuture(BUSY) : ask(player, skin, true);
+        answer.thenAccept(result -> {
+            if (result != APPLIED) {
                 proxy.getScheduler().buildTask(plugin, () -> offer(player, skin, tried + 1))
                     .delay(tried < QUICK_TRIES ? 1 : SLOW_SECONDS, TimeUnit.SECONDS).schedule();
             }
