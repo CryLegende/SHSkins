@@ -98,7 +98,12 @@ public final class Messages {
     /** Composant colore de la cle (liens cliquables), ou null s'il est absent ou vide. */
     public Component component(String key, String... pairs) {
         String text = text(key, pairs);
-        return text == null ? null : LEGACY.deserialize(text);
+        return text == null ? null : colored(text);
+    }
+
+    /** Texte avec ses codes couleur &amp;. */
+    public static Component colored(String text) {
+        return LEGACY.deserialize(text);
     }
 
     private Map<String, Object> read() throws ConfigException {

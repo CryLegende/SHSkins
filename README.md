@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne).
+Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne). Catalogue des têtes de décor des menus.
 
 SHSkins gère les skins de tout le réseau. Un seul jar, qui se pose sur le proxy et sur les serveurs Paper :
 
@@ -55,8 +55,21 @@ Les têtes faites par SHSkins portent les textures du skin : le client les affic
 | `getSkin(UUID)`, `getSkin(String)`, `getSkin(OfflinePlayer)` | textures (`SkinData` : valeur, signature, `skinUrl()`) |
 | `getPieces(SkinData)`, `makePieces(SkinData, PiecePriority)` | morceaux d'un skin, pour une statue articulée (voir plus bas) |
 | `isReady()` | SHSkins actif et skins lus depuis la base |
+| `getDecorHead(String)`, `createDecorHead(String)` | tête de décor du catalogue, par son nom (voir plus bas) |
 
 Le plugin qui s'en sert déclare `softdepend: [SHSkins]` (ou `depend`) et, en `softdepend`, vérifie `Bukkit.getPluginManager().isPluginEnabled("SHSkins")` avant d'appeler l'API. Dépendance Maven : le jar installé dans le dépôt local (`mvn install`), en `provided`.
+
+### Têtes de décor (menus)
+
+`tetes.yml` donne un nom à chaque tête des menus et des plugins : `cadeau-rouge: 22b7b9e0...`. Un menu DeluxeMenus écrit ce nom, au lieu d'un numéro d'une base extérieure ou d'un long texte en base64 :
+
+```yaml
+material: basehead-%shskins_tete_cadeau-rouge%
+```
+
+Changer la ligne du fichier change la tête partout. Tout est en mémoire et le serveur ne demande rien à un site : la texture est une adresse de Mojang, que seul le jeu du joueur télécharge. Un nom absent du fichier affiche la tête `inconnue`, et la console dit lequel.
+
+En jeu, `/shskinsadmin tetes` montre tout le catalogue (clic : copier le texte du menu, clic droit : recevoir la tête), et `/shskinsadmin tete ajouter <nom>` y met la tête tenue en main.
 
 ### Morceaux de skins (statues articulées)
 
@@ -76,6 +89,7 @@ Deux sources déposent **en même temps**, et l'une continue si l'autre s'arrêt
 | `%shskins_texture_<pseudo>%` | textures du skin en base64, le format de `basehead-` dans DeluxeMenus |
 | `%shskins_url_<pseudo>%` | adresse de l'image du skin |
 | `%shskins_texture%`, `%shskins_url%` | la même chose pour le joueur qui regarde |
+| `%shskins_tete_<nom>%` | textures d'une tête de décor de `tetes.yml`, en base64 |
 
 Le pseudo peut venir d'un autre placeholder entre accolades. Exemple DeluxeMenus (classements SHTops) :
 
@@ -114,7 +128,9 @@ Tables dans la base de `base-de-donnees.url` : [`schema.sql`](schema.sql). L'uti
 | `/shskins morceaux [pseudo]` | `/shskinsadmin` | Morceaux de skins faits, en cours, dépôts permis ; avec un pseudo, les siens (les fait au besoin). | `shskins.admin.morceaux` |
 | `/shskins morceaux refaire <pseudo>` | `/shskinsadmin` | Refait tous les morceaux d'un joueur. | `shskins.admin.morceaux` |
 | `/shskins compte [connecter\|deconnecter]` | `/shskinsadmin` | Compte Mojang qui dépose les morceaux : état, connexion, retrait. | `shskins.admin.compte` |
-| `/shskins reload` | `/shskinsadmin` | Recharge `config.yml` et `messages.yml` ; `base-de-donnees` demande un redémarrage du serveur. | `shskins.admin.reload` |
+| `/shskins tetes` | `/shskinsadmin` | Toutes les têtes de décor en images (en jeu). | `shskins.admin.tetes` |
+| `/shskins tete <ajouter\|remplacer> <nom>` | `/shskinsadmin` | Met au catalogue la tête tenue en main (en jeu). | `shskins.admin.tetes` |
+| `/shskins reload` | `/shskinsadmin` | Recharge `config.yml`, `messages.yml` et `tetes.yml` ; `base-de-donnees` demande un redémarrage du serveur. | `shskins.admin.reload` |
 
 En jeu, `/shskins` est celle du proxy : celle des serveurs se lance avec `/shskinsadmin`, ou depuis leur console.
 

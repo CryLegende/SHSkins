@@ -4,7 +4,9 @@
 #   {commands}   sous-commandes de /shskins que l'expéditeur peut utiliser (usage)
 #   {file}       fichier illisible (reload-failed)
 #   {error}      erreur de lecture du fichier (reload-failed)
-#   {count}      nombre de skins connus (reloaded)
+#   {count}      nombre de skins connus, {heads} de têtes de décor (reloaded)
+#   {name}       nom d'une tête de décor, {text} ce qui s'écrit dans un menu (heads-...)
+#   {page}, {pages}  numéro de la page et nombre de pages (heads-title)
 #   {player}     pseudo demandé (info-known, info-unknown)
 #   {url}        adresse de l'image du skin (info-known)
 #   {date}       date où le proxy a appliqué ce skin (info-known)
@@ -15,7 +17,7 @@
 #   {account}    nom du compte Mojang (account-connected, account-ready, account-paused)
 
 usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/{label} <{commands}>&7."
-reloaded: "&7&l« &a&lSH &8&l» &7Configuration &arechargée&7 : &a{count} &7skins connus."
+reloaded: "&7&l« &a&lSH &8&l» &7Configuration &arechargée&7 : &a{count} &7skins connus, &a{heads} &7têtes de décor."
 reloaded-database: "&7&l« &6&lSH &8&l» &7La section &6base-de-donnees &7a changé : elle s'applique au prochain redémarrage du serveur."
 reload-failed: "&7&l« &c&lSH &8&l» &7Rechargement &cimpossible&7, &c{file} &7illisible : &c{error}&7. La configuration précédente reste active."
 info-usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/shskins info <pseudo>&7."
@@ -34,3 +36,18 @@ pieces-making: "&7&l« &e&lSH &8&l» &7Morceaux du skin de &e{player} &7en cours
 pieces-made: "&7&l« &a&lSH &8&l» &7Morceaux du skin de &a{player} &7faits en &a{seconds} &7s."
 pieces-failed: "&7&l« &c&lSH &8&l» &7Morceaux du skin de &c{player} &7impossibles : &c{error}&7."
 pieces-off: "&7&l« &6&lSH &8&l» &7Ce serveur ne fait pas de morceaux (&6morceaux.actif&7)."
+
+# Catalogue des têtes de décor (tetes.yml). Dans heads-lore, \n passe à la ligne.
+heads-usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/{label} tete <ajouter|remplacer> <nom>&7, la tête en main."
+heads-title: "&8&lSHSkins &8| Têtes ({page}/{pages})"
+heads-name: "&e{name}"
+heads-lore: "\n&8&l« &7Dans un menu &8&l»\n&f{text}\n\n&7&o(( &e&oClic : copier ce texte &7&o))\n&7&o(( &e&oClic droit : recevoir la tête &7&o))"
+heads-previous: "&ePage précédente"
+heads-next: "&ePage suivante"
+heads-copy: "&7&l« &e&lSH &8&l» &7Cliquez ici pour copier &e{text}&7."
+heads-added: "&7&l« &a&lSH &8&l» &7Tête &a{name} &7ajoutée. Dans un menu : &a{text}&7."
+heads-replaced: "&7&l« &a&lSH &8&l» &7Tête &a{name} &7changée partout où son nom est écrit."
+heads-hand: "&7&l« &c&lSH &8&l» &7Prenez en main une &ctête avec une texture&7."
+heads-bad-name: "&7&l« &c&lSH &8&l» &c{name} &7ne convient pas : minuscules, chiffres et tirets seulement."
+heads-exists: "&7&l« &6&lSH &8&l» &6{name} &7existe déjà. Pour changer sa texture : &6/{label} tete remplacer {name}&7."
+heads-missing: "&7&l« &6&lSH &8&l» &6{name} &7n'existe pas encore. Pour l'ajouter : &6/{label} tete ajouter {name}&7."

@@ -1,0 +1,18 @@
+# Têtes de décor des menus et des plugins, chacune sous un nom. Changer une ligne ici change la tête partout où son nom est écrit.
+#
+# S'en servir :
+#   Menu DeluxeMenus     material: basehead-%shskins_tete_<nom>%
+#   Autre plugin tiers   %shskins_tete_<nom>% donne la texture en base64
+#   Plugin SkyHand       SHSkinsAPI.createDecorHead("<nom>")
+#
+# En jeu :
+#   /shskinsadmin tetes                    Toutes les têtes en images. Clic : le texte à écrire dans un menu. Clic droit : la tête.
+#   /shskinsadmin tete ajouter <nom>       Ajoute la tête tenue en main (une tête de /hdb par exemple).
+#   /shskinsadmin tete remplacer <nom>     Donne à ce nom la texture de la tête tenue en main.
+#   /shskinsadmin reload                   Relit ce fichier après une modification à la main.
+#
+# Une ligne s'écrit « nom: texture ». Le nom est en minuscules, avec des chiffres et des tirets. La texture est la fin de l'adresse
+# http://textures.minecraft.net/texture/<texture> ; le long texte « Value » d'un site de têtes (eyJ0...) marche aussi.
+
+# Affichée quand un menu demande un nom qui n'est pas dans ce fichier (la console dit lequel).
+inconnue: d34e063cafb467a5c8de43ec78619399f369f4a52434da8017a983cdd92516a0
