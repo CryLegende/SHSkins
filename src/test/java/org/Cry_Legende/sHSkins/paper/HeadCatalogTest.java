@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.helpers.NOPLogger;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -113,6 +114,12 @@ class HeadCatalogTest {
         }
         assertEquals(List.of(HeadCatalog.UNKNOWN), catalogue.names());
         assertEquals(faux, Files.readString(fichier));
+    }
+
+    /** Java ne donne que le chemin du fichier : rien ne dit alors au staff ce qui ne va pas. */
+    @Test
+    void unFichierDUnAutreUtilisateurLeDit() {
+        assertTrue(new ConfigException("tetes.yml", new AccessDeniedException("plugins/SHSkins/tetes.yml")).detail().startsWith("le serveur n'a pas le droit"));
     }
 
     private static Map<String, SkinData> lire(String yaml) {

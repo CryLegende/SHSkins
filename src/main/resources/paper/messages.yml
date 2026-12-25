@@ -16,6 +16,8 @@
 #   {seconds}    temps pris (pieces-made)
 #   {account}    nom du compte Mojang (account-connected, account-ready, account-paused)
 
+# Pour qui n'a droit à aucune sous-commande.
+unknown-command: "&7&l« &f&lSH &8&l» &fCommande inconnue, essayez autre chose."
 usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/{label} <{commands}>&7."
 reloaded: "&7&l« &a&lSH &8&l» &7Configuration &arechargée&7 : &a{count} &7skins connus, &a{heads} &7têtes de décor."
 reloaded-database: "&7&l« &6&lSH &8&l» &7La section &6base-de-donnees &7a changé : elle s'applique au prochain redémarrage du serveur."
@@ -39,6 +41,7 @@ pieces-off: "&7&l« &6&lSH &8&l» &7Ce serveur ne fait pas de morceaux (&6morcea
 
 # Catalogue des têtes de décor (tetes.yml). Dans heads-lore, \n passe à la ligne.
 heads-usage: "&7&l« &e&lSH &8&l» &7Utilisation : &e/{label} tete <ajouter|remplacer> <nom>&7, la tête en main."
+heads-in-game: "&7&l« &c&lSH &8&l» &7Cette commande se tape &cen jeu&7."
 heads-title: "&8&lSHSkins &8| Têtes ({page}/{pages})"
 heads-name: "&e{name}"
 heads-lore: "\n&8&l« &7Dans un menu &8&l»\n&f{text}\n\n&7&o(( &e&oClic : copier ce texte &7&o))\n&7&o(( &e&oClic droit : recevoir la tête &7&o))"

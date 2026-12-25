@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.Cry_Legende.sHSkins.config.Messages;
+import org.Cry_Legende.socle.Dons;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -94,7 +95,7 @@ final class HeadMenu implements Listener {
         }
         String name = page.names.get(index);
         if (event.isRightClick()) {
-            player.getInventory().addItem(catalog.item(name));
+            Dons.donner(player, catalog.item(name));
         } else {
             String material = material(name);
             player.sendMessage(text("heads-copy", "name", name, "text", material).clickEvent(ClickEvent.copyToClipboard(material)));

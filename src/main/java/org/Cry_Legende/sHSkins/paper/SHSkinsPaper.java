@@ -165,7 +165,9 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
     // ---------------------------------------------------------------- /shskins
 
     @Override
-    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+    public boolean onCommand(CommandSender sender, Command command, String typed, String[] args) {
+        // « /shskins:shskins » tapé tel quel : l'usage se lit sans le préfixe
+        String label = typed.substring(typed.indexOf(':') + 1);
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("reload") && sender.hasPermission(PERMISSION_RELOAD)) {
             reload(sender);
@@ -179,12 +181,17 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
                 "left", String.valueOf(pieces.account().left()), "mineskin", String.valueOf(pieces.mineSkinLeft()));
         } else if (sub.equals("compte") && sender.hasPermission(PERMISSION_ACCOUNT)) {
             account(sender, label, args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT));
-        } else if (sub.equals("tetes") && sender instanceof Player player && sender.hasPermission(PERMISSION_HEADS)) {
-            headMenu.open(player, 0);
-        } else if (sub.equals("tete") && sender instanceof Player player && sender.hasPermission(PERMISSION_HEADS)) {
-            head(player, label, args);
+        } else if ((sub.equals("tetes") || sub.equals("tete")) && sender.hasPermission(PERMISSION_HEADS)) {
+            if (!(sender instanceof Player player)) {
+                send(sender, "heads-in-game");
+            } else if (sub.equals("tetes")) {
+                headMenu.open(player, 0);
+            } else {
+                head(player, label, args);
+            }
         } else {
-            send(sender, "usage", "label", label, "commands", String.join("|", allowedSubcommands(sender)));
+            List<String> allowed = allowedSubcommands(sender);
+            send(sender, allowed.isEmpty() ? "unknown-command" : "usage", "label", label, "commands", String.join("|", allowed));
         }
         return true;
     }
