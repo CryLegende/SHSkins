@@ -52,7 +52,7 @@ public class SkinListener {
         refresher.original(playerName, currentSkin);
         refresher.forgetArriving(playerUUID);
 
-        CompletableFuture<Void> work = inTime(skinService.getSkinData(playerName, playerUUID, currentSkin), playerUUID)
+        CompletableFuture<Void> work = inTime(skinService.getSkinData(playerName, playerUUID, currentSkin), playerUUID, currentSkin)
             .thenAccept(targetSkinOptional -> {
                 // Skin que le joueur aura sur le reseau : celui choisi, sinon celui du profil (connexion premium).
                 // Enregistre a chaque connexion : c'est lui que les serveurs affichent quand le joueur est hors ligne.
@@ -80,15 +80,16 @@ public class SkinListener {
 
     /**
      * Le skin voulu s'il est prêt tout de suite, sinon le dernier enregistré. La base peut être la cause du retard : deux secondes pour
-     * elle, puis le joueur entre avec les textures de son profil.
+     * elle, puis le joueur entre avec les textures de son profil, retirées si le staff les a refusées.
      */
-    private CompletableFuture<Optional<SkinData>> inTime(CompletableFuture<Optional<SkinData>> wanted, UUID playerUUID) {
+    private CompletableFuture<Optional<SkinData>> inTime(CompletableFuture<Optional<SkinData>> wanted, UUID playerUUID, Optional<SkinData> current) {
         return wanted.copy().completeOnTimeout(null, config.getLoginWaitMillis(), TimeUnit.MILLISECONDS).thenCompose(ready -> {
             if (ready != null) {
                 return CompletableFuture.completedFuture(ready);
             }
             refresher.later(playerUUID, wanted);
-            return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID)).completeOnTimeout(Optional.empty(), 2, TimeUnit.SECONDS);
+            return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID)).completeOnTimeout(Optional.empty(), 2, TimeUnit.SECONDS)
+                .thenApply(last -> last.or(() -> current.filter(skinStorage::isRefused).map(refused -> SkinData.NONE)));
         });
     }
 

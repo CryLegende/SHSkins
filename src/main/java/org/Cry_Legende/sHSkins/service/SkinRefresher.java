@@ -190,6 +190,8 @@ public final class SkinRefresher {
 
     /** Demande au serveur du joueur d'appliquer ces textures, puis les garde sur le proxy et en base. */
     private CompletableFuture<Integer> apply(Player player, SkinData skin) {
+        // choisi ou retire a l'instant : le skin demande a la connexion et pas encore arrive ne le remplacera pas
+        forgetArriving(player.getUniqueId());
         return ask(player, skin, false).thenApply(result -> {
             if (result == APPLIED || result == NO_ANSWER) {
                 keep(player, skin);

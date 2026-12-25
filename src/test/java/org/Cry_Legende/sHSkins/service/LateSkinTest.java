@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -36,13 +37,13 @@ import java.util.function.BiFunction;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Un skin qui arrive après son joueur : personne ne l'attend, et le joueur finit toujours par le porter. */
+/** Un skin qui arrive après son joueur : le joueur finit toujours par le porter, sauf si un choix plus récent est passé avant. */
 class LateSkinTest {
 
     private static final String NAME = "Alex_264";
     private static final UUID ID = UUID.nameUUIDFromBytes(("OfflinePlayer:" + NAME).getBytes(StandardCharsets.UTF_8));
     private static final Logger LOG = NOPLogger.NOP_LOGGER;
-    private static final SkinData OLD = skin("a"), NEW = skin("b");
+    private static final SkinData OLD = skin("a"), NEW = skin("b"), SHOCKING = skin("c");
 
     @TempDir
     Path folder;
@@ -97,18 +98,40 @@ class LateSkinTest {
     }
 
     @Test
+    void unRetraitDuStaffPasseAvantLeSkinEnRetard() {
+        CompletableFuture<Optional<SkinData>> wanted = new CompletableFuture<>();
+        server = opale;
+        refresher.later(ID, wanted);
+        refresher.remove(NAME, "Modo", (key, name) -> {
+        });
+        answer(SkinRefresher.APPLIED);
+        assertEquals("", worn());
+        wanted.complete(Optional.of(SHOCKING));
+        assertEquals("", worn(), "l'image retirée ne revient pas");
+        assertEquals(1, asked);
+    }
+
+    @Test
     void unServiceLentFaitEntrerAvecLeDernierSkin() throws Exception {
         store.last = Optional.of(OLD);
-        assertEquals(OLD.value(), enter());
+        assertEquals(OLD.value(), enter(null));
         server = opale;
         choices.wanted.complete(Optional.of(NEW));
         assertEquals(NEW.value(), worn());
         assertEquals(1, asked);
     }
 
-    /** Les textures du profil d'un joueur qui se connecte pendant que le site ne répond pas. */
-    private String enter() throws Exception {
-        GameProfileRequestEvent event = new GameProfileRequestEvent(fake(InboundConnection.class, (method, args) -> null), new GameProfile(ID, NAME, List.of()), false);
+    /** Compte officiel dont le staff a refusé le skin : le site qui tarde ne le lui rend pas, même quelques secondes. */
+    @Test
+    void unServiceLentNeRendPasUnSkinRefuse() throws Exception {
+        assertEquals("", enter(SHOCKING));
+        assertEquals(OLD.value(), enter(OLD));
+    }
+
+    /** Les textures du profil d'un joueur qui se connecte pendant que le site ne répond pas ; {@code account} : celles de son compte officiel. */
+    private String enter(SkinData account) throws Exception {
+        List<GameProfile.Property> textures = account == null ? List.of() : List.of(new GameProfile.Property("textures", account.value(), "sig"));
+        GameProfileRequestEvent event = new GameProfileRequestEvent(fake(InboundConnection.class, (method, args) -> null), new GameProfile(ID, NAME, textures), account != null);
         CompletableFuture<Void> entered = new CompletableFuture<>();
         long start = System.nanoTime();
         new SkinListener(LOG, new PluginConfig(folder, LOG), choices, store, refresher).onGameProfileRequest(event).execute(new Continuation() {
@@ -150,7 +173,7 @@ class LateSkinTest {
         return new SkinData(Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8)), "sig");
     }
 
-    /** La base : un dernier skin. */
+    /** La base : un dernier skin, et une image refusée. */
     private static final class Store extends SkinStorage {
         private Optional<SkinData> last = Optional.empty();
 
@@ -164,11 +187,25 @@ class LateSkinTest {
         }
 
         @Override
+        public boolean isRefused(SkinData skin) {
+            return skin.equals(SHOCKING);
+        }
+
+        @Override
         public void saveSkin(UUID playerUUID, String playerName, SkinData skin) {
+        }
+
+        @Override
+        public void refuse(Set<String> hashes, UUID uuid, String name, String by) {
+        }
+
+        @Override
+        public boolean takeWarning(String name) {
+            return false;
         }
     }
 
-    /** Le site : un choix qui tarde. */
+    /** Le site : un choix qui ne vient pas, et rien d'autre à porter après un retrait. */
     private static final class Choices extends SkinService {
         private final CompletableFuture<Optional<SkinData>> wanted = new CompletableFuture<>();
 
@@ -179,6 +216,16 @@ class LateSkinTest {
         @Override
         public CompletableFuture<Optional<SkinData>> getSkinData(String playerName, UUID playerUUID, Optional<SkinData> current) {
             return wanted;
+        }
+
+        @Override
+        public CompletableFuture<Choice> choose(String playerName, UUID playerUUID, Optional<SkinData> current, boolean strict) {
+            return CompletableFuture.completedFuture(new Choice(Outcome.CHOSEN, Optional.of(SkinData.NONE), true));
+        }
+
+        @Override
+        public CompletableFuture<Set<String>> refusalHashes(String playerName, UUID playerUUID) {
+            return CompletableFuture.completedFuture(Set.of("img:1"));
         }
     }
 
