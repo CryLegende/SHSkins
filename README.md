@@ -144,6 +144,7 @@ En jeu, `/shskins` est celle du proxy : celle des serveurs se lance avec `/shski
 | `shskins.admin.reload` | `/shskins reload` (proxy et serveurs). | `op` |
 | `shskins.admin.compte` | `/shskins compte` (serveurs) : connecter ou retirer le compte Mojang qui dépose les morceaux. | `op` |
 | `shskins.admin.morceaux` | `/shskins morceaux` (serveurs) : voir, faire et refaire les morceaux de skins. | `op` |
+| `shskins.admin.tetes` | `/shskins tetes` et `tete` (serveurs) : voir et compléter le catalogue des têtes de décor. | `op` |
 
 Sous Velocity, il n'y a pas de permission parente ni de valeur par défaut : seules la console et les joueurs à qui le gestionnaire de permissions du proxy accorde `shskins.admin.reload` ou `shskins.admin.skin` ont droit à `/shskins`.
 
