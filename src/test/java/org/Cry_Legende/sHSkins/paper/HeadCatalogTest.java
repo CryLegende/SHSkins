@@ -1,9 +1,14 @@
 package org.Cry_Legende.sHSkins.paper;
 
+import org.Cry_Legende.sHSkins.config.ConfigException;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.helpers.NOPLogger;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -19,6 +24,9 @@ class HeadCatalogTest {
 
     private static final String HASH = "93c61afc9f3049fb93c61afc9f3049fb93c61afc9f3049fb93c61afc9f3049fb";
     private static final String OTHER = "d34e063cafb467a5c8de43ec78619399f369f4a52434da8017a983cdd92516a0";
+
+    @TempDir
+    Path dossier;
 
     /** Une texture se colle comme on la trouve : empreinte, adresse, base64 d'un site (même avec un profil), basehead- d'un menu. */
     @Test
@@ -53,8 +61,63 @@ class HeadCatalogTest {
     void ajouterEtRemplacerGardentLeResteDuFichier() {
         String fichier = "# entête\r\nrenne: " + HASH + " # au village\r\nrenne-dore: " + HASH;
         assertEquals(fichier + "\nlapin: " + OTHER + "\n", HeadCatalog.with(fichier, "lapin", OTHER));
-        assertEquals("# entête\r\nrenne: " + OTHER + "\r\nrenne-dore: " + HASH, HeadCatalog.with(fichier, "renne", OTHER));
+        assertEquals("# entête\r\nrenne: " + OTHER + " # au village\r\nrenne-dore: " + HASH, HeadCatalog.with(fichier, "renne", OTHER));
         assertEquals("lapin: " + OTHER + "\n", HeadCatalog.with("", "lapin", OTHER));
+    }
+
+    /** Une ligne écrite autrement par le staff se remplace aussi : entre guillemets, sur deux lignes, deux fois, ou sans texture. */
+    @Test
+    void remplacerTrouveLaLigneTelleQuElleEstEcrite() {
+        String autre = "🎁: x\nlapin: " + HASH + "\n";
+        for (String ecriture : List.of("'renne': " + HASH + "\n", "renne:\n  " + HASH + "\n", "renne: >-\n  " + HASH + "\n", "renne:\n",
+            "renne: " + HASH + "\nrenne: " + HASH + "\n", "\"renne\": '" + HASH + "' # au village\n")) {
+            Map<String, SkinData> tetes = lire(HeadCatalog.with(autre + ecriture + "ours: " + HASH, "renne", OTHER));
+            assertEquals(Map.of("lapin", HeadCatalog.texture(HASH), "renne", HeadCatalog.texture(OTHER), "ours", HeadCatalog.texture(HASH)), tetes, ecriture);
+        }
+    }
+
+    /** « off » est un non pour YAML, « 010 » un huit et « 2026-12-25 » une date : le nom reste celui qui est écrit. */
+    @Test
+    void unNomResteCeluiQuiEstEcrit() {
+        for (String nom : List.of("off", "on", "no", "yes", "010", "2026-12-25", "null", "true")) {
+            assertEquals(List.of(nom), List.copyOf(lire(HeadCatalog.with("", nom, HASH)).keySet()));
+        }
+    }
+
+    /** Le jar ne donne que le premier fichier : une tête retirée par le staff ne revient pas, au démarrage comme au rechargement. */
+    @Test
+    void uneTeteRetireeNeRevientPas() throws Exception {
+        Path fichier = dossier.resolve("tetes.yml");
+        HeadCatalog catalogue = new HeadCatalog(dossier, NOPLogger.NOP_LOGGER);
+        catalogue.prepare().run();
+        assertEquals(List.of(HeadCatalog.UNKNOWN), catalogue.names());
+        String staff = "# mes têtes\r\nrenne: " + HASH + "\r\n";
+        Files.writeString(fichier, staff);
+        catalogue.prepare().run();
+        assertEquals(List.of("renne"), catalogue.names());
+        catalogue.put("lapin", OTHER);
+        assertEquals(List.of("renne", "lapin"), catalogue.names());
+        assertEquals(staff + "lapin: " + OTHER + "\n", Files.readString(fichier));
+    }
+
+    /** Un fichier faux garde le catalogue en cours, dit la ligne en français, et rien n'y est ajouté. */
+    @Test
+    void unFichierFauxNeChangeRien() throws Exception {
+        Path fichier = dossier.resolve("tetes.yml");
+        HeadCatalog catalogue = new HeadCatalog(dossier, NOPLogger.NOP_LOGGER);
+        catalogue.prepare().run();
+        String faux = "renne: " + HASH + "\nlapin '" + OTHER + "\n";
+        Files.writeString(fichier, faux);
+        for (ConfigException erreur : List.of(assertThrows(ConfigException.class, catalogue::prepare), assertThrows(ConfigException.class, () -> catalogue.put("ours", HASH)))) {
+            assertTrue(erreur.detail().startsWith("ligne ") && erreur.detail().contains("il manque « : »"), erreur.detail());
+        }
+        assertEquals(List.of(HeadCatalog.UNKNOWN), catalogue.names());
+        assertEquals(faux, Files.readString(fichier));
+    }
+
+    private static Map<String, SkinData> lire(String yaml) {
+        return HeadCatalog.parse(yaml, (nom, probleme) -> {
+        });
     }
 
     @Test

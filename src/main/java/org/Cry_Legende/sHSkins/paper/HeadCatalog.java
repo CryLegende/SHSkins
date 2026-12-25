@@ -4,16 +4,21 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import org.Cry_Legende.sHSkins.config.ConfigException;
 import org.Cry_Legende.sHSkins.model.SkinData;
+import org.Cry_Legende.socle.FichierYaml;
+import org.Cry_Legende.socle.FusionYaml;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.slf4j.Logger;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.error.Mark;
+import org.yaml.snakeyaml.nodes.MappingNode;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.NodeTuple;
+import org.yaml.snakeyaml.nodes.ScalarNode;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -64,22 +69,22 @@ public final class HeadCatalog {
     /** Lit tetes.yml (créé depuis le jar s'il manque). Un fichier illisible lève une erreur et le catalogue en cours reste. */
     Runnable prepare() throws ConfigException {
         try {
-            if (!Files.exists(file)) {
-                try (InputStream in = HeadCatalog.class.getClassLoader().getResourceAsStream(RESOURCE)) {
-                    Files.createDirectories(file.toAbsolutePath().getParent());
-                    Files.write(file, in == null ? new byte[0] : in.readAllBytes());
-                }
-            }
-            Map<String, SkinData> loaded = parse(Files.readString(file, StandardCharsets.UTF_8),
-                (name, problem) -> logger.warn("{} : « {} » {}, cette tête est ignorée.", FILE, name, problem));
-            return () -> {
-                heads = loaded;
-                items.clear();
-                reported.clear();
-            };
+            Map<String, SkinData> loaded = parse(read(), (name, problem) -> logger.warn("{} : « {} » {}, cette tête est ignorée.", FILE, name, problem));
+            return () -> serve(loaded);
         } catch (IOException | RuntimeException e) {
             throw new ConfigException(FILE, e);
         }
+    }
+
+    /** « * » : toutes les lignes sont au staff, le jar n'en ajoute aucune. Une tête retirée ne revient pas. */
+    private String read() throws IOException {
+        return FichierYaml.texte(file, RESOURCE, logger::info, logger::warn, "*");
+    }
+
+    private void serve(Map<String, SkinData> loaded) {
+        heads = loaded;
+        items.clear();
+        reported.clear();
     }
 
     /** Noms du catalogue, dans l'ordre du fichier. */
@@ -116,15 +121,17 @@ public final class HeadCatalog {
         return head;
     }
 
-    /** Écrit cette tête dans tetes.yml (ligne ajoutée à la fin, ou remplacée) et la met en service. */
-    void put(String name, String hash) throws ConfigException {
+    /** Écrit cette tête dans tetes.yml (ligne ajoutée à la fin, ou remplacée) et la met en service. Le texte est relu avant d'être écrit. */
+    synchronized void put(String name, String hash) throws ConfigException {
         try {
-            Files.writeString(file, with(Files.readString(file, StandardCharsets.UTF_8), name, hash), StandardCharsets.UTF_8,
-                StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
-        } catch (IOException e) {
+            String text = with(read(), name, hash);
+            Map<String, SkinData> loaded = parse(text, (other, problem) -> {
+            });
+            Files.writeString(file, text, StandardCharsets.UTF_8, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+            serve(loaded);
+        } catch (IOException | RuntimeException e) {
             throw new ConfigException(FILE, e);
         }
-        prepare().run();
     }
 
     // ---------------------------------------------------------------- lecture et écriture du fichier, sans serveur
@@ -156,32 +163,53 @@ public final class HeadCatalog {
 
     static Map<String, SkinData> parse(String yaml, BiConsumer<String, String> problem) {
         Map<String, SkinData> out = new LinkedHashMap<>();
-        Object loaded = new Yaml().load(new StringReader(yaml));
-        if (loaded == null) {
-            return out;
-        }
-        if (!(loaded instanceof Map<?, ?> lines)) {
-            throw new IllegalArgumentException("chaque ligne doit s'écrire « nom: texture »");
-        }
-        lines.forEach((key, value) -> {
-            String name = String.valueOf(key);
+        for (NodeTuple line : lines(yaml)) {
+            String name = text(line.getKeyNode());
             if (!validName(name)) {
                 problem.accept(name, "ne peut pas servir de nom (minuscules, chiffres et tirets seulement)");
-                return;
+                continue;
             }
-            hash(value == null ? null : String.valueOf(value)).ifPresentOrElse(hash -> out.put(name, texture(hash)),
+            hash(text(line.getValueNode())).ifPresentOrElse(hash -> out.put(name, texture(hash)),
                 () -> problem.accept(name, "n'a pas de texture lisible"));
-        });
+        }
         return Collections.unmodifiableMap(out);
     }
 
-    /** Le texte du fichier où cette tête a cette texture : sa ligne est remplacée, sinon ajoutée à la fin. */
+    /** Les lignes du fichier, telles qu'elles sont écrites : lu comme une valeur YAML, un nom comme « off » ou « 010 » deviendrait un autre. */
+    private static List<NodeTuple> lines(String yaml) {
+        Node root = new Yaml().compose(FusionYaml.lecteur(yaml));
+        if (root == null) {
+            return List.of();
+        }
+        if (!(root instanceof MappingNode lines)) {
+            throw new IllegalArgumentException("chaque ligne doit s'écrire « nom: texture »");
+        }
+        return lines.getValue();
+    }
+
+    private static String text(Node node) {
+        return node instanceof ScalarNode scalar ? scalar.getValue() : "";
+    }
+
+    /** Le texte du fichier où cette tête a cette texture : sa ligne est remplacée (la dernière compte), sinon ajoutée à la fin. */
     static String with(String yaml, String name, String hash) {
         String line = name + ": " + hash;
-        Matcher present = Pattern.compile("(?m)^" + Pattern.quote(name) + "[ \\t]*:[^\\r\\n]*").matcher(yaml);
-        if (present.find()) {
-            return yaml.substring(0, present.start()) + line + yaml.substring(present.end());
+        NodeTuple present = null;
+        for (NodeTuple written : lines(yaml)) {
+            if (text(written.getKeyNode()).equals(name)) {
+                present = written;
+            }
         }
-        return yaml + (yaml.isEmpty() || yaml.endsWith("\n") ? "" : "\n") + line + "\n";
+        if (present == null) {
+            return yaml + (yaml.isEmpty() || yaml.endsWith("\n") ? "" : "\n") + line + "\n";
+        }
+        Mark end = present.getValueNode().getEndMark();
+        // une texture écrite sur plusieurs lignes finit au début de la suivante
+        return yaml.substring(0, index(yaml, present.getKeyNode().getStartMark())) + line + (end.getColumn() == 0 ? "\n" : "") + yaml.substring(index(yaml, end));
+    }
+
+    /** SnakeYAML compte un émoji pour un caractère, Java pour deux. */
+    private static int index(String yaml, Mark mark) {
+        return yaml.offsetByCodePoints(0, mark.getIndex());
     }
 }
