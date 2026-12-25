@@ -21,7 +21,7 @@ import java.util.List;
  */
 final class SkinApplier implements PluginMessageListener {
 
-    private static final int SETTLED_TICKS = 100;
+    private static final long SETTLED_MS = 5_000;
 
     private final JavaPlugin plugin;
     private final SkinRegistry registry;
@@ -91,7 +91,9 @@ final class SkinApplier implements PluginMessageListener {
     /** Un menu ouvert se fermerait, des ailes deployees se replieraient, et un joueur qui vient d'arriver charge encore le monde. */
     private static boolean busy(Player player) {
         InventoryType open = player.getOpenInventory().getType();
-        return player.isGliding() || player.getTicksLived() < SETTLED_TICKS || open != InventoryType.CRAFTING && open != InventoryType.CREATIVE;
+        // l'heure d'arrivée sur ce serveur : getTicksLived() continue d'une visite à l'autre
+        boolean arriving = System.currentTimeMillis() - player.getLastLogin() < SETTLED_MS;
+        return arriving || player.isGliding() || open != InventoryType.CRAFTING && open != InventoryType.CREATIVE;
     }
 
     private static SkinData worn(Player player) {
