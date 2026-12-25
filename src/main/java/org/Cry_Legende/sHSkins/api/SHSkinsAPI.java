@@ -17,7 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Skins des joueurs SkyHand, connectes ou non, pour les autres plugins des serveurs Paper.
+ * Skins des joueurs SkyHand, connectes ou non, et base commune des textures de tetes, pour les autres plugins des serveurs Paper.
  * <p>
  * Le proxy enregistre le skin applique a chaque connexion ; SHSkins le garde en memoire sur chaque serveur.
  * Toutes les methodes repondent tout de suite, depuis n'importe quel thread, sans requete reseau.
@@ -28,7 +28,7 @@ import java.util.concurrent.CompletableFuture;
  * ItemStack head = SHSkinsAPI.createHead(offlinePlayer);
  * SHSkinsAPI.applyHead(skullMeta, uuid, name);
  * Optional<SkinData> skin = SHSkinsAPI.getSkin("Pseudo");
- * ItemStack decor = SHSkinsAPI.createDecorHead("cadeau-rouge");
+ * ItemStack decor = SHSkinsAPI.createTexturedHead(empreinte);
  * }</pre>
  */
 public final class SHSkinsAPI {
@@ -101,16 +101,26 @@ public final class SHSkinsAPI {
         meta.setPlayerProfile(createProfile(uuid, name));
     }
 
-    /** Texture d'une tete de decor du catalogue (tetes.yml), par son nom ; vide si le nom n'y est pas. */
-    public static Optional<SkinData> getDecorHead(String name) {
+    /**
+     * Tete portant cette image, prise dans la base commune : tous les plugins partagent la meme, une image n'est qu'une fois en memoire.
+     * La tete rendue est a l'appelant : la changer (nom, lore...) ne touche pas aux autres.
+     *
+     * @param texture empreinte de l'image (la fin de son adresse textures.minecraft.net), cette adresse, ou sa valeur en base64
+     */
+    public static ItemStack createTexturedHead(String texture) {
         SHSkinsPaper plugin = SHSkinsPaper.instance();
-        return plugin == null ? Optional.empty() : plugin.heads().find(name);
+        return plugin == null ? ItemStack.of(Material.PLAYER_HEAD) : plugin.textures().head(texture);
     }
 
-    /** Tete de decor du catalogue (tetes.yml), prete a poser dans un menu ; la tete « inconnue » si le nom n'y est pas. */
-    public static ItemStack createDecorHead(String name) {
+    /**
+     * Donne a une tete deja faite (une piece de modele lue dans un fichier) le profil commun de son image, sans toucher au reste.
+     * Pas pour un objet que des joueurs possedent deja : il ne s'empilerait plus avec les leurs.
+     *
+     * @return faux si ce n'est pas une tete a image
+     */
+    public static boolean shareTexture(ItemStack head) {
         SHSkinsPaper plugin = SHSkinsPaper.instance();
-        return plugin == null ? ItemStack.of(Material.PLAYER_HEAD) : plugin.heads().item(name);
+        return plugin != null && plugin.textures().share(head);
     }
 
     /**

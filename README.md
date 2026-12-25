@@ -14,7 +14,7 @@
 
 ## Présentation
 
-Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne). Catalogue des têtes de décor des menus.
+Skins des joueurs appliqués à la connexion sur le proxy, puis fournis aux serveurs et aux autres plugins (API, placeholders, têtes des joueurs hors ligne). Base commune des textures de têtes des autres plugins.
 
 SHSkins gère les skins de tout le réseau. Un seul jar, qui se pose sur le proxy et sur les serveurs Paper :
 
@@ -55,21 +55,22 @@ Les têtes faites par SHSkins portent les textures du skin : le client les affic
 | `getSkin(UUID)`, `getSkin(String)`, `getSkin(OfflinePlayer)` | textures (`SkinData` : valeur, signature, `skinUrl()`) |
 | `getPieces(SkinData)`, `makePieces(SkinData, PiecePriority)` | morceaux d'un skin, pour une statue articulée (voir plus bas) |
 | `isReady()` | SHSkins actif et skins lus depuis la base |
-| `getDecorHead(String)`, `createDecorHead(String)` | tête de décor du catalogue, par son nom (voir plus bas) |
+| `createTexturedHead(String)` | tête portant une image, prise dans la base commune (voir plus bas) |
+| `shareTexture(ItemStack)` | donne à une tête déjà faite le profil commun de son image |
 
 Le plugin qui s'en sert déclare `softdepend: [SHSkins]` (ou `depend`) et, en `softdepend`, vérifie `Bukkit.getPluginManager().isPluginEnabled("SHSkins")` avant d'appeler l'API. Dépendance Maven : le jar installé dans le dépôt local (`mvn install`), en `provided`.
 
-### Têtes de décor (menus)
+### Base commune des textures
 
-`tetes.yml` donne un nom à chaque tête des menus et des plugins : `cadeau-rouge: 22b7b9e0...`. Un menu DeluxeMenus écrit ce nom, au lieu d'un numéro d'une base extérieure ou d'un long texte en base64 :
+Des milliers de têtes servent sur le serveur : modèles animés, compagnons, box, menus de nos plugins. Un plugin ne garde plus leurs textures : il donne l'empreinte d'une image (la fin de son adresse `textures.minecraft.net`), son adresse ou sa valeur en base64, et reçoit la tête.
 
-```yaml
-material: basehead-%shskins_tete_cadeau-rouge%
-```
+- **Une image n'est en mémoire qu'une fois**, pour tous les plugins. La base se remplit toute seule, à la première demande : rien à nommer, rien à déclarer.
+- **Moins d'octets envoyés aux joueurs** : les textures exportées par les sites portent aussi la date, le pseudo et le compte d'origine. La base ne garde que l'adresse de l'image.
+- **Rien n'est demandé à Mojang** par le serveur, seul le jeu du joueur télécharge l'image.
 
-Changer la ligne du fichier change la tête partout. Tout est en mémoire et le serveur ne demande rien à un site : la texture est une adresse de Mojang, que seul le jeu du joueur télécharge. Un nom absent du fichier affiche la tête `inconnue`, et la console dit lequel.
+Un plugin bâti sur [SHSocle](https://github.com/CryLegende/SHSocle) passe par sa classe `Tetes`, qui fait la même tête sur un serveur sans SHSkins. Dans un menu DeluxeMenus, une tête s'écrit `material: texture-<empreinte>`.
 
-En jeu, `/shskinsadmin tetes` montre tout le catalogue (clic : copier le texte du menu, clic droit : recevoir la tête), et `/shskinsadmin tete ajouter <nom>` y met la tête tenue en main.
+Un objet qu'un joueur possède déjà garde sa propre écriture : deux écritures de la même image ne s'empilent pas.
 
 ### Morceaux de skins (statues articulées)
 
@@ -89,7 +90,6 @@ Deux sources déposent **en même temps**, et l'une continue si l'autre s'arrêt
 | `%shskins_texture_<pseudo>%` | textures du skin en base64, le format de `basehead-` dans DeluxeMenus |
 | `%shskins_url_<pseudo>%` | adresse de l'image du skin |
 | `%shskins_texture%`, `%shskins_url%` | la même chose pour le joueur qui regarde |
-| `%shskins_tete_<nom>%` | textures d'une tête de décor de `tetes.yml`, en base64 |
 
 Le pseudo peut venir d'un autre placeholder entre accolades. Exemple DeluxeMenus (classements SHTops) :
 
@@ -124,13 +124,12 @@ Tables dans la base de `base-de-donnees.url` : [`schema.sql`](schema.sql). L'uti
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
+| `/shskins info` | `/shskinsadmin` | Nombre de skins connus et d'images de têtes dans la base commune. | `shskins.admin.info` |
 | `/shskins info <pseudo>` | `/shskinsadmin` | Skin connu pour ce joueur : adresse de l'image et date où le proxy l'a appliqué. | `shskins.admin.info` |
 | `/shskins morceaux [pseudo]` | `/shskinsadmin` | Morceaux de skins faits, en cours, dépôts permis ; avec un pseudo, les siens (les fait au besoin). | `shskins.admin.morceaux` |
 | `/shskins morceaux refaire <pseudo>` | `/shskinsadmin` | Refait tous les morceaux d'un joueur. | `shskins.admin.morceaux` |
 | `/shskins compte [connecter\|deconnecter]` | `/shskinsadmin` | Compte Mojang qui dépose les morceaux : état, connexion, retrait. | `shskins.admin.compte` |
-| `/shskins tetes` | `/shskinsadmin` | Toutes les têtes de décor en images (en jeu). | `shskins.admin.tetes` |
-| `/shskins tete <ajouter\|remplacer> <nom>` | `/shskinsadmin` | Met au catalogue la tête tenue en main (en jeu). | `shskins.admin.tetes` |
-| `/shskins reload` | `/shskinsadmin` | Recharge `config.yml`, `messages.yml` et `tetes.yml` ; `base-de-donnees` demande un redémarrage du serveur. | `shskins.admin.reload` |
+| `/shskins reload` | `/shskinsadmin` | Recharge `config.yml` et `messages.yml` ; `base-de-donnees` demande un redémarrage du serveur. | `shskins.admin.reload` |
 
 En jeu, `/shskins` est celle du proxy : celle des serveurs se lance avec `/shskinsadmin`, ou depuis leur console.
 
@@ -144,7 +143,6 @@ En jeu, `/shskins` est celle du proxy : celle des serveurs se lance avec `/shski
 | `shskins.admin.reload` | `/shskins reload` (proxy et serveurs). | `op` |
 | `shskins.admin.compte` | `/shskins compte` (serveurs) : connecter ou retirer le compte Mojang qui dépose les morceaux. | `op` |
 | `shskins.admin.morceaux` | `/shskins morceaux` (serveurs) : voir, faire et refaire les morceaux de skins. | `op` |
-| `shskins.admin.tetes` | `/shskins tetes` et `tete` (serveurs) : voir et compléter le catalogue des têtes de décor. | `op` |
 
 Sous Velocity, il n'y a pas de permission parente ni de valeur par défaut : seules la console et les joueurs à qui le gestionnaire de permissions du proxy accorde `shskins.admin.reload` ou `shskins.admin.skin` ont droit à `/shskins`.
 
@@ -158,8 +156,7 @@ plugins/shskins/            (proxy)
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 plugins/SHSkins/            (serveurs Paper)
 ├── <a href="src/main/resources/paper/config.yml">config.yml</a>
-├── <a href="src/main/resources/paper/messages.yml">messages.yml</a>
-└── <a href="src/main/resources/paper/tetes.yml">tetes.yml</a>       têtes de décor, jamais complété par le plugin : une tête retirée ne revient pas
+└── <a href="src/main/resources/paper/messages.yml">messages.yml</a>
 </pre>
 
 ## Compilation

@@ -19,7 +19,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -43,7 +42,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
     private static final String PERMISSION_INFO = "shskins.admin.info";
     private static final String PERMISSION_PIECES = "shskins.admin.morceaux";
     private static final String PERMISSION_ACCOUNT = "shskins.admin.compte";
-    private static final String PERMISSION_HEADS = "shskins.admin.tetes";
 
     private static volatile SHSkinsPaper instance;
 
@@ -52,8 +50,7 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
     private SkinDatabase database;
     private SkinRegistry registry;
     private PieceService pieces;
-    private HeadCatalog heads;
-    private HeadMenu headMenu;
+    private final TextureBase textures = new TextureBase();
     private BukkitTask refreshTask;
     private SkinPlaceholders placeholders;
 
@@ -74,13 +71,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
             return;
         }
         messages = new Messages(getDataFolder().toPath(), getSLF4JLogger(), "paper/messages.yml");
-        heads = new HeadCatalog(getDataFolder().toPath(), getSLF4JLogger());
-        try {
-            heads.prepare().run();
-        } catch (ConfigException e) {
-            getSLF4JLogger().error("{} : aucune tête de décor, corrigez le fichier puis /shskins reload.", e.getMessage());
-        }
-        headMenu = new HeadMenu(heads, messages);
 
         database = new SkinDatabase(settings.database(), getSLF4JLogger());
         registry = new SkinRegistry(database, getSLF4JLogger());
@@ -91,7 +81,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         scheduleRefresh();
 
         Bukkit.getPluginManager().registerEvents(this, this);
-        Bukkit.getPluginManager().registerEvents(headMenu, this);
         new SkinApplier(this, registry).register();
         PluginCommand command = getCommand("shskins");
         if (command != null) {
@@ -129,8 +118,9 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         return pieces;
     }
 
-    public HeadCatalog heads() {
-        return heads;
+    /** Base commune des textures de têtes. */
+    public TextureBase textures() {
+        return textures;
     }
 
     public PaperSettings settings() {
@@ -182,14 +172,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
                 "left", String.valueOf(pieces.account().left()), "mineskin", String.valueOf(pieces.mineSkinLeft()));
         } else if (sub.equals("compte") && sender.hasPermission(PERMISSION_ACCOUNT)) {
             account(sender, label, args.length < 2 ? "" : args[1].toLowerCase(Locale.ROOT));
-        } else if ((sub.equals("tetes") || sub.equals("tete")) && sender.hasPermission(PERMISSION_HEADS)) {
-            if (!(sender instanceof Player player)) {
-                send(sender, "heads-in-game");
-            } else if (sub.equals("tetes")) {
-                headMenu.open(player, 0);
-            } else {
-                head(player, label, args);
-            }
         } else {
             List<String> allowed = allowedSubcommands(sender);
             send(sender, allowed.isEmpty() ? "unknown-command" : "usage", "label", label, "commands", String.join("|", allowed));
@@ -198,18 +180,16 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
     }
 
     /**
-     * Relit config.yml, messages.yml et tetes.yml ; si un fichier est illisible, la configuration en cours reste active.
+     * Relit config.yml et messages.yml ; si un fichier est illisible, la configuration en cours reste active.
      * L'intervalle de relecture et le texte des placeholders s'appliquent tout de suite ; base-de-donnees demande un
      * redemarrage du serveur.
      */
     private void reload(CommandSender sender) {
         PaperSettings loaded;
         Runnable applyMessages;
-        Runnable applyHeads;
         try {
             loaded = PaperSettings.load(new File(getDataFolder(), "config.yml"), getSLF4JLogger());
             applyMessages = messages.prepareReload();
-            applyHeads = heads.prepare();
         } catch (ConfigException e) {
             getSLF4JLogger().error("Rechargement impossible, la configuration precedente reste active : {}", e.getMessage());
             send(sender, "reload-failed", "file", e.file(), "error", e.detail());
@@ -220,9 +200,8 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         settings = new PaperSettings(settings.database(), loaded.refreshSeconds(), loaded.unknown(), loaded.pieces());
         pieces.configure(loaded.pieces());
         applyMessages.run();
-        applyHeads.run();
         scheduleRefresh();
-        send(sender, "reloaded", "count", String.valueOf(registry.size()), "heads", String.valueOf(heads.names().size()));
+        send(sender, "reloaded", "count", String.valueOf(registry.size()));
         if (databaseChanged) {
             send(sender, "reloaded-database");
         }
@@ -253,45 +232,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
                 answer(sender, "pieces-failed", "player", player, "error", Reason.of(error));
             }
         });
-    }
-
-    /** Ajoute la tete tenue en main au catalogue, ou donne sa texture a un nom qui y est deja. */
-    private void head(Player player, String label, String[] args) {
-        String action = args.length < 3 ? "" : args[1].toLowerCase(Locale.ROOT);
-        if (!action.equals("ajouter") && !action.equals("remplacer")) {
-            send(player, "heads-usage", "label", label);
-            return;
-        }
-        String name = args[2].toLowerCase(Locale.ROOT);
-        boolean known = heads.find(name).isPresent();
-        if (!HeadCatalog.validName(name)) {
-            send(player, "heads-bad-name", "name", name);
-        } else if (known && action.equals("ajouter")) {
-            send(player, "heads-exists", "name", name, "label", label);
-        } else if (!known && action.equals("remplacer")) {
-            send(player, "heads-missing", "name", name, "label", label);
-        } else {
-            Optional<String> hash = heldTexture(player);
-            if (hash.isEmpty()) {
-                send(player, "heads-hand");
-                return;
-            }
-            try {
-                heads.put(name, hash.get());
-                getSLF4JLogger().info("{} a mis la tête « {} » dans {} ({}).", player.getName(), name, HeadCatalog.FILE, hash.get());
-                send(player, known ? "heads-replaced" : "heads-added", "name", name, "text", HeadMenu.material(name));
-            } catch (ConfigException e) {
-                send(player, "reload-failed", "file", e.file(), "error", e.detail());
-            }
-        }
-    }
-
-    private static Optional<String> heldTexture(Player player) {
-        if (!(player.getInventory().getItemInMainHand().getItemMeta() instanceof SkullMeta skull) || skull.getPlayerProfile() == null) {
-            return Optional.empty();
-        }
-        return skull.getPlayerProfile().getProperties().stream().filter(property -> TEXTURES.equals(property.getName()))
-            .findFirst().flatMap(property -> HeadCatalog.hash(property.getValue()));
     }
 
     /** Compte Mojang qui depose les morceaux : son etat, le connecter, le retirer. */
@@ -336,7 +276,8 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
 
     private void info(CommandSender sender, String label, String[] args) {
         if (args.length != 2) {
-            send(sender, "info-usage", "label", label);
+            send(sender, "info", "label", label, "count", String.valueOf(registry.size()), "textures", String.valueOf(textures.size()),
+                "served", String.valueOf(textures.served()));
             return;
         }
         String name = args[1];
@@ -361,10 +302,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         if (sender.hasPermission(PERMISSION_ACCOUNT)) {
             out.add("compte");
         }
-        if (sender.hasPermission(PERMISSION_HEADS)) {
-            out.add("tete");
-            out.add("tetes");
-        }
         if (sender.hasPermission(PERMISSION_RELOAD)) {
             out.add("reload");
         }
@@ -380,12 +317,6 @@ public final class SHSkinsPaper extends JavaPlugin implements Listener, TabExecu
         if (args.length == 2 && args[0].equalsIgnoreCase("compte") && sender.hasPermission(PERMISSION_ACCOUNT)) {
             String prefix = args[1].toLowerCase(Locale.ROOT);
             return List.of("connecter", "deconnecter").stream().filter(s -> s.startsWith(prefix)).toList();
-        }
-        if (args[0].equalsIgnoreCase("tete") && sender.hasPermission(PERMISSION_HEADS)) {
-            String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
-            List<String> choices = args.length == 2 ? List.of("ajouter", "remplacer")
-                : args.length == 3 && args[1].equalsIgnoreCase("remplacer") ? heads.names() : List.of();
-            return choices.stream().filter(s -> s.startsWith(prefix)).toList();
         }
         boolean pieces = args[0].equalsIgnoreCase("morceaux") && sender.hasPermission(PERMISSION_PIECES);
         boolean again = pieces && args.length == 3 && args[1].equalsIgnoreCase("refaire");
