@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 public class SkinListener {
 
@@ -45,8 +44,8 @@ public class SkinListener {
      * <p>
      * EventTask.resumeWhenComplete remplace le couple registerIntent/completeIntent.
      * <p>
-     * Au bout de connexion-attente-secondes, le joueur entre avec son dernier skin : ni Mojang ni MineSkin ne retiennent une
-     * connexion. Le skin demande continue de se preparer, il sert a la connexion suivante.
+     * Un skin qui n'est pas pret tout de suite ne retient personne : le joueur entre avec son dernier skin, et le nouveau
+     * s'applique en jeu des qu'il arrive ({@link SkinRefresher#later}).
      */
     @Subscribe(order = PostOrder.LATE)
     public EventTask onGameProfileRequest(GameProfileRequestEvent event) {
@@ -56,14 +55,16 @@ public class SkinListener {
 
         Optional<SkinData> currentSkin = getExistingSkin(originalProfile);
         refresher.original(playerName, currentSkin);
+        refresher.forgetArriving(playerUUID);
 
-        CompletableFuture<Void> work = skinService.getSkinData(playerName, playerUUID, currentSkin)
-            .orTimeout(config.getLoginWaitSeconds(), TimeUnit.SECONDS)
-            .exceptionallyCompose(error -> {
-                if (!(error instanceof TimeoutException)) {
-                    return CompletableFuture.failedFuture(error);
+        CompletableFuture<Optional<SkinData>> wanted = skinService.getSkinData(playerName, playerUUID, currentSkin);
+        CompletableFuture<Void> work = wanted.copy()
+            .completeOnTimeout(null, config.getLoginWaitMillis(), TimeUnit.MILLISECONDS)
+            .thenCompose(ready -> {
+                if (ready != null) {
+                    return CompletableFuture.completedFuture(ready);
                 }
-                logger.info("Skin de {} pas pret a temps (Mojang ou MineSkin ne repond pas) : il entre avec son dernier skin.", playerName);
+                refresher.later(playerUUID, wanted);
                 return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID));
             })
             .thenAccept(targetSkinOptional -> {

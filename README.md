@@ -33,6 +33,8 @@ Utilisé sur : **Opale · Proxy**.
 
 Le skin appliqué (ou celui déjà porté par une connexion premium) est enregistré dans `shskins_skins` avec le pseudo. La dernière réponse de Mojang pour le pseudo est gardée dans `shskins_accounts` : un joueur déjà venu se connecte sans attendre Mojang, la réponse est relue en arrière-plan.
 
+Personne n'attend son skin : s'il n'est pas prêt en `connexion-attente-millisecondes` (300), le joueur entre avec le dernier enregistré, et le nouveau s'applique en jeu dès qu'il arrive. Un menu ouvert, une monture ou des ailes déployées le font patienter : il est reproposé chaque seconde pendant 20 secondes, puis toutes les 10 secondes pendant 5 minutes. Sur un serveur sans SHSkins (login, lobby), il est porté à partir du serveur suivant.
+
 La cape se choisit sur le profil du site (carte « Ma cape », plugin skyhandsite) : celle du compte Minecraft (défaut), aucune, ou une cape officielle. MineSkin ne pose une cape que si la clé y a droit (offre Basic ou plus) : SHSkins relit toutes les heures les capes autorisées (`/v2/me/capes`), et sans offre payante les skins du site restent sans cape.
 
 ## Skins des joueurs hors ligne (serveurs)

@@ -44,6 +44,13 @@ public final class SkinRefresher {
     /** Aucun serveur n'a repondu : SHSkins n'y est pas installe. */
     private static final int NO_ANSWER = -1;
     private static final long ANSWER_SECONDS = 3;
+    /**
+     * Un skin arrive apres son joueur se repropose chaque seconde, le temps que le joueur finisse d'entrer, puis toutes
+     * les 10 secondes (menu ouvert, monture) pendant 5 minutes ; ensuite il attend son prochain serveur.
+     */
+    private static final int QUICK_TRIES = 20;
+    private static final int TRIES = QUICK_TRIES + 28;
+    private static final long SLOW_SECONDS = 10;
 
     private static final MinecraftChannelIdentifier IDENTIFIER = MinecraftChannelIdentifier.from(CHANNEL);
     private static final String TEXTURES = "textures";
@@ -59,6 +66,8 @@ public final class SkinRefresher {
     private final Map<String, SkinData> originals = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastCommand = new ConcurrentHashMap<>();
     private final Map<UUID, CompletableFuture<Integer>> waiting = new ConcurrentHashMap<>();
+    /** Skins demandes a la connexion et pas encore portes par leur joueur. */
+    private final Map<UUID, CompletableFuture<Optional<SkinData>>> arriving = new ConcurrentHashMap<>();
 
     public SkinRefresher(SHSkins plugin, ProxyServer proxy, Logger logger, Messages messages, SkinService service,
                          SkinStorage storage) {
@@ -132,44 +141,102 @@ public final class SkinRefresher {
         return SkinData.NONE;
     }
 
+    /** Le joueur entre sans attendre ce skin : il lui sera mis en jeu des qu'il est pret. */
+    public void later(UUID id, CompletableFuture<Optional<SkinData>> wanted) {
+        arriving.put(id, wanted);
+        wanted.whenComplete((skin, error) -> proxy.getPlayer(id).ifPresentOrElse(this::wearArrived,
+            // encore en train d'entrer : son premier serveur s'en charge (onServerPostConnect) ; reparti : plus personne
+            () -> proxy.getScheduler().buildTask(plugin, () -> arriving.remove(id, wanted)).delay(1, TimeUnit.MINUTES).schedule()));
+    }
+
+    public void forgetArriving(UUID id) {
+        arriving.remove(id);
+    }
+
+    /** Met au joueur le skin qui vient d'arriver, s'il change quelque chose. */
+    private void wearArrived(Player player) {
+        CompletableFuture<Optional<SkinData>> wanted = arriving.get(player.getUniqueId());
+        if (wanted == null || !wanted.isDone() || !arriving.remove(player.getUniqueId(), wanted)
+            || wanted.isCompletedExceptionally()) {
+            return;
+        }
+        SkinData skin = wanted.join().or(() -> original(player)).orElse(null);
+        if (skin == null || skin.sameLook(worn(player))) {
+            return;
+        }
+        // d'abord sur le proxy : un serveur rejoint a partir de maintenant recoit le bon skin
+        keep(player, skin);
+        logger.info("Skin de {} arrive apres lui : applique en jeu.", player.getUsername());
+        offer(player, skin, 0);
+    }
+
+    /** Propose le skin au serveur du joueur ; occupe (menu ouvert, monture...), il le reproposera plus tard. */
+    private void offer(Player player, SkinData skin, int tried) {
+        ServerConnection asked = player.getCurrentServer().orElse(null);
+        if (asked == null || tried >= TRIES || !player.isActive() || !skin.sameLook(worn(player))) {
+            return;
+        }
+        ask(player, skin, true).thenAccept(result -> {
+            boolean moved = result == NO_ANSWER && player.getCurrentServer().filter(now -> now != asked).isPresent();
+            if (moved) {
+                // il changeait de serveur a ce moment-la : le nouveau a pu recevoir l'ancien skin
+                offer(player, skin, tried + 1);
+            } else if (result == RIDING || result == BUSY) {
+                proxy.getScheduler().buildTask(plugin, () -> offer(player, skin, tried + 1))
+                    .delay(tried < QUICK_TRIES ? 1 : SLOW_SECONDS, TimeUnit.SECONDS).schedule();
+            }
+        });
+    }
+
     /** Demande au serveur du joueur d'appliquer ces textures, puis les garde sur le proxy et en base. */
     private CompletableFuture<Integer> apply(Player player, SkinData skin) {
+        return ask(player, skin, false).thenApply(result -> {
+            if (result == APPLIED || result == NO_ANSWER) {
+                keep(player, skin);
+            }
+            return result;
+        });
+    }
+
+    /** Le proxy transmet ce profil au serveur suivant : le skin y reste. */
+    private void keep(Player player, SkinData skin) {
+        List<GameProfile.Property> properties = new ArrayList<>();
+        for (GameProfile.Property property : player.getGameProfileProperties()) {
+            if (!TEXTURES.equals(property.getName())) {
+                properties.add(property);
+            }
+        }
+        if (!skin.none()) {
+            properties.add(new GameProfile.Property(TEXTURES, skin.value(), skin.signature() == null ? "" : skin.signature()));
+        }
+        player.setGameProfileProperties(properties);
+        storage.saveSkin(player.getUniqueId(), player.getUsername(), skin);
+    }
+
+    /** @param gentle le joueur n'a rien demande : le serveur attend qu'il n'ait ni menu ouvert ni ailes deployees */
+    private CompletableFuture<Integer> ask(Player player, SkinData skin, boolean gentle) {
         CompletableFuture<Integer> answer = new CompletableFuture<>();
         CompletableFuture<Integer> previous = waiting.put(player.getUniqueId(), answer);
         if (previous != null) {
             previous.complete(BUSY);
         }
         ServerConnection server = player.getCurrentServer().orElse(null);
-        if (server == null || !server.sendPluginMessage(IDENTIFIER, payload(skin))) {
+        if (server == null || !server.sendPluginMessage(IDENTIFIER, payload(skin, gentle))) {
             answer.complete(NO_ANSWER);
         }
         return answer.completeOnTimeout(NO_ANSWER, ANSWER_SECONDS, TimeUnit.SECONDS).thenApply(result -> {
             waiting.remove(player.getUniqueId(), answer);
-            if (result == APPLIED || result == NO_ANSWER) {
-                // le proxy transmet ce profil au serveur suivant : le skin y reste
-                List<GameProfile.Property> properties = new ArrayList<>();
-                for (GameProfile.Property property : player.getGameProfileProperties()) {
-                    if (!TEXTURES.equals(property.getName())) {
-                        properties.add(property);
-                    }
-                }
-                if (!skin.none()) {
-                    properties.add(new GameProfile.Property(TEXTURES, skin.value(),
-                        skin.signature() == null ? "" : skin.signature()));
-                }
-                player.setGameProfileProperties(properties);
-                storage.saveSkin(player.getUniqueId(), player.getUsername(), skin);
-            }
             return result;
         });
     }
 
-    private static byte[] payload(SkinData skin) {
+    private static byte[] payload(SkinData skin, boolean gentle) {
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             DataOutputStream out = new DataOutputStream(bytes);
             out.writeUTF(skin.none() ? "" : skin.value());
             out.writeUTF(skin.signature() == null ? "" : skin.signature());
+            out.writeBoolean(gentle);
             return bytes.toByteArray();
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -197,6 +264,7 @@ public final class SkinRefresher {
         if (event.getPreviousServer() != null) {
             warn(event.getPlayer());
         }
+        wearArrived(event.getPlayer());
     }
 
     private void warn(Player player) {
@@ -212,6 +280,7 @@ public final class SkinRefresher {
             originals.remove(event.getPlayer().getUsername().toLowerCase(Locale.ROOT));
             lastCommand.remove(id);
             waiting.remove(id);
+            arriving.remove(id);
         }
     }
 

@@ -27,7 +27,7 @@ public class PluginConfig {
     private volatile String mineskinApiKey;
     private volatile boolean debug;
     private volatile int skinCooldownSeconds;
-    private volatile int loginWaitSeconds;
+    private volatile int loginWaitMillis;
     /** Lue au demarrage seulement : changer la base demande un redemarrage du proxy. */
     private volatile SkinDatabase.Settings database;
     /** Ancien texte de /skin (commande-skin.message), repris dans messages.yml a la premiere creation. */
@@ -101,7 +101,7 @@ public class PluginConfig {
         this.legacySkinCommandMessage = string(section(root, "commande-skin"), "message", null);
         this.debug = bool(root, "debug", false);
         this.skinCooldownSeconds = integer(root, "skin-cooldown-seconds", 10);
-        this.loginWaitSeconds = Math.max(1, integer(root, "connexion-attente-secondes", 3));
+        this.loginWaitMillis = Math.max(1, integer(root, "connexion-attente-millisecondes", 300));
         Map<String, Object> db = section(root, "base-de-donnees");
         this.database = new SkinDatabase.Settings(
             string(db, "url", "jdbc:mariadb://127.0.0.1:3306/Global"),
@@ -158,8 +158,8 @@ public class PluginConfig {
         return skinCooldownSeconds;
     }
 
-    public int getLoginWaitSeconds() {
-        return loginWaitSeconds;
+    public int getLoginWaitMillis() {
+        return loginWaitMillis;
     }
 
     public boolean isDebug() {
