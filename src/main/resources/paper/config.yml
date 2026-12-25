@@ -5,10 +5,11 @@
 #
 # Utilisation :
 #   Plugins SkyHand    org.Cry_Legende.sHSkins.api.SHSkinsAPI : createHead, applyHead, createProfile, getSkin,
-#                      getPieces, makePieces (morceaux d'un skin, pour une statue articulée).
+#                      getPieces, makePieces (morceaux d'un skin, pour une statue articulée), createDecorHead (tête de décor).
 #   Placeholders       %shskins_texture_<pseudo>%  textures du skin en base64 (format de « basehead- » dans DeluxeMenus)
 #                      %shskins_url_<pseudo>%      adresse de l'image du skin
 #                      %shskins_texture%, %shskins_url% : le joueur qui regarde.
+#                      %shskins_tete_<nom>%        tête de décor de tetes.yml (material: basehead-%shskins_tete_<nom>%)
 #                      Le pseudo peut venir d'un autre placeholder entre accolades :
 #                      material: 'basehead-%shskins_texture_{shtops_lb_vault_eco_balance_fixed_1_alltime_name}%'
 #
@@ -20,11 +21,13 @@
 #   /shskinsadmin compte                     État du compte Mojang qui dépose les morceaux.
 #   /shskinsadmin compte connecter           Donne un lien, à ouvrir avec le compte à connecter (un autre compte le remplace).
 #   /shskinsadmin compte deconnecter         Retire le compte, MineSkin continue seul.
-#   /shskinsadmin reload                     Recharge config.yml et messages.yml ; si un fichier est illisible, la configuration
+#   /shskinsadmin tetes                      Têtes de décor de tetes.yml, en images.
+#   /shskinsadmin tete ajouter <nom>         Ajoute au catalogue la tête tenue en main (remplacer <nom> : change sa texture).
+#   /shskinsadmin reload                     Recharge config.yml, messages.yml et tetes.yml ; si un fichier est illisible, la configuration
 #                                            précédente reste active. base-de-donnees demande un redémarrage du serveur.
 #
 # Permissions (op par défaut, shskins.admin les donne toutes) :
-#   shskins.admin.info, shskins.admin.morceaux, shskins.admin.compte, shskins.admin.reload
+#   shskins.admin.info, shskins.admin.morceaux, shskins.admin.compte, shskins.admin.tetes, shskins.admin.reload
 #
 # Les messages des commandes sont dans messages.yml.
 

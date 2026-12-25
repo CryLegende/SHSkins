@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 public class SkinListener {
 
@@ -39,9 +38,9 @@ public class SkinListener {
     }
 
     /**
-     * La connexion attend que les textures du joueur soient choisies, puis les pose sur son profil. Au bout de
-     * connexion-attente-secondes, il entre avec son dernier skin : ni Mojang, ni MineSkin, ni le site ne retiennent une connexion. Le skin
-     * demandé continue de se préparer, il sert à la connexion suivante.
+     * La connexion attend au plus connexion-attente-millisecondes que les textures du joueur soient choisies, puis les pose sur son
+     * profil. Au-delà, il entre avec son dernier skin : ni Mojang, ni MineSkin, ni le site ne retiennent une connexion, et le nouveau
+     * s'applique en jeu dès qu'il arrive ({@link SkinRefresher#later}).
      */
     @Subscribe(order = PostOrder.LATE)
     public EventTask onGameProfileRequest(GameProfileRequestEvent event) {
@@ -51,8 +50,9 @@ public class SkinListener {
 
         Optional<SkinData> currentSkin = getExistingSkin(originalProfile);
         refresher.original(playerName, currentSkin);
+        refresher.forgetArriving(playerUUID);
 
-        CompletableFuture<Void> work = inTime(skinService.getSkinData(playerName, playerUUID, currentSkin), playerName, playerUUID)
+        CompletableFuture<Void> work = inTime(skinService.getSkinData(playerName, playerUUID, currentSkin), playerUUID)
             .thenAccept(targetSkinOptional -> {
                 // Skin que le joueur aura sur le reseau : celui choisi, sinon celui du profil (connexion premium).
                 // Enregistre a chaque connexion : c'est lui que les serveurs affichent quand le joueur est hors ligne.
@@ -78,16 +78,17 @@ public class SkinListener {
         return EventTask.resumeWhenComplete(work);
     }
 
-    private CompletableFuture<Optional<SkinData>> inTime(CompletableFuture<Optional<SkinData>> choice, String playerName, UUID playerUUID) {
-        int seconds = config.getLoginWaitSeconds();
-        return choice.orTimeout(seconds, TimeUnit.SECONDS).exceptionallyCompose(error -> {
-            if (!(error instanceof TimeoutException)) {
-                return CompletableFuture.failedFuture(error);
+    /**
+     * Le skin voulu s'il est prêt tout de suite, sinon le dernier enregistré. La base peut être la cause du retard : deux secondes pour
+     * elle, puis le joueur entre avec les textures de son profil.
+     */
+    private CompletableFuture<Optional<SkinData>> inTime(CompletableFuture<Optional<SkinData>> wanted, UUID playerUUID) {
+        return wanted.copy().completeOnTimeout(null, config.getLoginWaitMillis(), TimeUnit.MILLISECONDS).thenCompose(ready -> {
+            if (ready != null) {
+                return CompletableFuture.completedFuture(ready);
             }
-            logger.info("Skin de {} : pas prêt en {} s (le site, Mojang ou MineSkin ne répond pas), il entre avec le dernier enregistré.", playerName, seconds);
-            // La base peut etre la cause : quelques secondes pour elle, puis le joueur entre avec les textures de son profil
-            return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID))
-                .completeOnTimeout(Optional.empty(), 5, TimeUnit.SECONDS);
+            refresher.later(playerUUID, wanted);
+            return CompletableFuture.supplyAsync(() -> skinStorage.getSkin(playerUUID)).completeOnTimeout(Optional.empty(), 2, TimeUnit.SECONDS);
         });
     }
 

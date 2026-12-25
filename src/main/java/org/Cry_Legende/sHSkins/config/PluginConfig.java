@@ -25,7 +25,7 @@ public class PluginConfig {
     private volatile String mineskinApiKey;
     private volatile boolean debug;
     private volatile int skinCooldownSeconds;
-    private volatile int loginWaitSeconds;
+    private volatile int loginWaitMillis;
     private volatile SkinDatabase.Settings database;
 
     public PluginConfig(Path dataFolder, Logger logger) {
@@ -72,8 +72,8 @@ public class PluginConfig {
         this.mineskinApiKey = string(section(root, "mineskin"), "api-key", "");
         this.debug = bool(root, "debug", false);
         this.skinCooldownSeconds = integer(root, "skin-cooldown-seconds", 10);
-        // Un pseudo choisi sur l'écran de connexion attend deux fois (le sien et celui du launcher), et le proxy coupe une connexion à 30 secondes
-        this.loginWaitSeconds = Math.clamp(integer(root, "connexion-attente-secondes", 3), 1, 10);
+        // Plus bas, tout le monde entrerait avec son dernier skin ; plus haut, un skin ferait attendre un joueur
+        this.loginWaitMillis = Math.clamp(integer(root, "connexion-attente-millisecondes", 300), 100, 3000);
         Map<String, Object> db = section(root, "base-de-donnees");
         this.database = new SkinDatabase.Settings(
             string(db, "url", "jdbc:mariadb://127.0.0.1:3306/Global"),
@@ -130,8 +130,8 @@ public class PluginConfig {
         return skinCooldownSeconds;
     }
 
-    public int getLoginWaitSeconds() {
-        return loginWaitSeconds;
+    public int getLoginWaitMillis() {
+        return loginWaitMillis;
     }
 
     public boolean isDebug() {

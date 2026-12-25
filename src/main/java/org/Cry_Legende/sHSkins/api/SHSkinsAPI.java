@@ -28,6 +28,7 @@ import java.util.concurrent.CompletableFuture;
  * ItemStack head = SHSkinsAPI.createHead(offlinePlayer);
  * SHSkinsAPI.applyHead(skullMeta, uuid, name);
  * Optional<SkinData> skin = SHSkinsAPI.getSkin("Pseudo");
+ * ItemStack decor = SHSkinsAPI.createDecorHead("cadeau-rouge");
  * }</pre>
  */
 public final class SHSkinsAPI {
@@ -98,6 +99,18 @@ public final class SHSkinsAPI {
     /** Pose le skin du joueur sur une tete existante (nom, lore et le reste de l'objet ne changent pas). */
     public static void applyHead(SkullMeta meta, UUID uuid, String name) {
         meta.setPlayerProfile(createProfile(uuid, name));
+    }
+
+    /** Texture d'une tete de decor du catalogue (tetes.yml), par son nom ; vide si le nom n'y est pas. */
+    public static Optional<SkinData> getDecorHead(String name) {
+        SHSkinsPaper plugin = SHSkinsPaper.instance();
+        return plugin == null ? Optional.empty() : plugin.heads().find(name);
+    }
+
+    /** Tete de decor du catalogue (tetes.yml), prete a poser dans un menu ; la tete « inconnue » si le nom n'y est pas. */
+    public static ItemStack createDecorHead(String name) {
+        SHSkinsPaper plugin = SHSkinsPaper.instance();
+        return plugin == null ? ItemStack.of(Material.PLAYER_HEAD) : plugin.heads().item(name);
     }
 
     /**

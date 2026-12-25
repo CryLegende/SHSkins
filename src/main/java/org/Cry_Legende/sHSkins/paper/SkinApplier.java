@@ -6,6 +6,7 @@ import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.service.SkinRefresher;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
@@ -19,6 +20,8 @@ import java.util.List;
  * ceux qui le voient, et à lui-même.
  */
 final class SkinApplier implements PluginMessageListener {
+
+    private static final int SETTLED_TICKS = 100;
 
     private final JavaPlugin plugin;
     private final SkinRegistry registry;
@@ -39,24 +42,31 @@ final class SkinApplier implements PluginMessageListener {
             return;
         }
         SkinData skin;
+        boolean gentle;
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
             String value = in.readUTF();
             String signature = in.readUTF();
             skin = value.isEmpty() ? SkinData.NONE : new SkinData(value, signature.isEmpty() ? null : signature);
+            gentle = in.available() > 0 && in.readBoolean();
         } catch (IOException e) {
             plugin.getSLF4JLogger().warn("Skin illisible recu pour {}", player.getName());
             return;
         }
-        player.getScheduler().run(plugin, task -> apply(player, skin), null);
+        player.getScheduler().run(plugin, task -> apply(player, skin, gentle), null);
     }
 
-    private void apply(Player player, SkinData skin) {
+    /** @param gentle skin arrive apres le joueur, qui n'a rien demande : il ne derange pas ce qu'il fait, le proxy le reproposera */
+    private void apply(Player player, SkinData skin, boolean gentle) {
+        if (gentle && worn(player).sameLook(skin)) {
+            answer(player, SkinRefresher.APPLIED);
+            return;
+        }
         // Le renvoi au client le ferait descendre de sa monture sans que le serveur le sache
         if (player.getVehicle() != null) {
             answer(player, SkinRefresher.RIDING);
             return;
         }
-        if (player.isDead() || player.isSleeping()) {
+        if (player.isDead() || player.isSleeping() || gentle && busy(player)) {
             answer(player, SkinRefresher.BUSY);
             return;
         }
@@ -76,6 +86,21 @@ final class SkinApplier implements PluginMessageListener {
         }
         registry.remember(player.getUniqueId(), player.getName(), skin);
         answer(player, SkinRefresher.APPLIED);
+    }
+
+    /** Un menu ouvert se fermerait, des ailes deployees se replieraient, et un joueur qui vient d'arriver charge encore le monde. */
+    private static boolean busy(Player player) {
+        InventoryType open = player.getOpenInventory().getType();
+        return player.isGliding() || player.getTicksLived() < SETTLED_TICKS || open != InventoryType.CRAFTING && open != InventoryType.CREATIVE;
+    }
+
+    private static SkinData worn(Player player) {
+        for (ProfileProperty property : player.getPlayerProfile().getProperties()) {
+            if (property.getName().equals("textures")) {
+                return new SkinData(property.getValue(), property.getSignature());
+            }
+        }
+        return SkinData.NONE;
     }
 
     private void answer(Player player, int result) {

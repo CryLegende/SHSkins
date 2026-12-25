@@ -13,7 +13,8 @@ import java.util.Optional;
  * <ul>
  *     <li>{@code %shskins_texture%} / {@code %shskins_texture_<pseudo>%} : textures du skin en base64, le format
  *     de {@code basehead-} dans DeluxeMenus ;</li>
- *     <li>{@code %shskins_url%} / {@code %shskins_url_<pseudo>%} : adresse de l'image du skin.</li>
+ *     <li>{@code %shskins_url%} / {@code %shskins_url_<pseudo>%} : adresse de l'image du skin ;</li>
+ *     <li>{@code %shskins_tete_<nom>%} : textures d'une tête de décor de tetes.yml, au même format.</li>
  * </ul>
  * Le pseudo peut venir d'un autre placeholder entre accolades : {@code %shskins_texture_{shtops_lb_..._name}%}.
  */
@@ -50,6 +51,9 @@ final class SkinPlaceholders extends PlaceholderExpansion {
         int separator = params.indexOf('_');
         String type = separator < 0 ? params : params.substring(0, separator);
         String target = separator < 0 ? "" : params.substring(separator + 1);
+        if (type.equals("tete")) {
+            return plugin.heads().findOrUnknown(target).map(SkinData::value).orElse("");
+        }
         if (!type.equals("texture") && !type.equals("url")) {
             return null;
         }

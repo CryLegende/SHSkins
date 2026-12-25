@@ -13,7 +13,7 @@ commands:
     description: Administration de SHSkins
     # En jeu, /shskins est celle du proxy
     aliases: [shskinsadmin]
-    usage: /<command> <info|morceaux|compte|reload>
+    usage: /<command> <info|morceaux|compte|tete|tetes|reload>
 
 permissions:
   shskins.admin:
@@ -24,6 +24,7 @@ permissions:
       shskins.admin.reload: true
       shskins.admin.compte: true
       shskins.admin.morceaux: true
+      shskins.admin.tetes: true
   shskins.admin.skin:
     description: /shskins remove et allow, retirer ou rendre le skin d'un joueur (LuckPerms du proxy)
     default: op
@@ -31,11 +32,14 @@ permissions:
     description: /shskins info <pseudo>, le skin connu d'un joueur
     default: op
   shskins.admin.reload:
-    description: Recharger config.yml et messages.yml
+    description: Recharger config.yml, messages.yml et tetes.yml
     default: op
   shskins.admin.compte:
     description: Connecter ou retirer le compte Mojang qui dépose les morceaux de skins
     default: op
   shskins.admin.morceaux:
     description: Voir, faire et refaire les morceaux de skins
+    default: op
+  shskins.admin.tetes:
+    description: Voir et compléter le catalogue des têtes de décor
     default: op
