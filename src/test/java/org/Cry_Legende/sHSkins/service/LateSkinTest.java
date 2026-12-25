@@ -121,6 +121,13 @@ class LateSkinTest {
         assertEquals(1, asked);
     }
 
+    /** Un skin repris d'un ancien fichier n'a pas de signature : Velocity n'en veut pas sans, et le joueur perdait son skin. */
+    @Test
+    void unDernierSkinSansSignatureSePorteAussi() throws Exception {
+        store.last = Optional.of(new SkinData(OLD.value(), null));
+        assertEquals(OLD.value(), enter(null));
+    }
+
     /** Compte officiel dont le staff a refusé le skin : le site qui tarde ne le lui rend pas, même quelques secondes. */
     @Test
     void unServiceLentNeRendPasUnSkinRefuse() throws Exception {

@@ -104,7 +104,7 @@ public class SkinListener {
             }
         }
         if (!skin.none()) {
-            properties.add(new GameProfile.Property(TEXTURES, skin.value(), skin.signature()));
+            properties.add(new GameProfile.Property(TEXTURES, skin.value(), skin.signature() == null ? "" : skin.signature()));
         }
         return profile.withProperties(properties);
     }
