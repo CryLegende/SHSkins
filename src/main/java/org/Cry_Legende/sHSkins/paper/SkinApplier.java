@@ -4,6 +4,7 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.service.SkinRefresher;
+import org.Cry_Legende.socle.ecran.Vue;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
@@ -88,12 +89,12 @@ final class SkinApplier implements PluginMessageListener {
         answer(player, SkinRefresher.APPLIED);
     }
 
-    /** Un menu ouvert se fermerait, des ailes deployees se replieraient, et un joueur qui vient d'arriver charge encore le monde. */
+    /** Un menu ouvert se fermerait, des ailes deployees se replieraient, une scene plein ecran serait coupee, et un joueur qui vient d'arriver charge encore le monde. */
     private static boolean busy(Player player) {
         InventoryType open = player.getOpenInventory().getType();
         // l'heure d'arrivée sur ce serveur : getTicksLived() continue d'une visite à l'autre
         boolean arriving = System.currentTimeMillis() - player.getLastLogin() < SETTLED_MS;
-        return arriving || player.isGliding() || open != InventoryType.CRAFTING && open != InventoryType.CREATIVE;
+        return arriving || player.isGliding() || player.hasMetadata(Vue.MARQUE) || open != InventoryType.CRAFTING && open != InventoryType.CREATIVE;
     }
 
     private static SkinData worn(Player player) {
