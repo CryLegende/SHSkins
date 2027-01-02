@@ -3,9 +3,9 @@ package org.Cry_Legende.sHSkins.paper;
 import org.Cry_Legende.sHSkins.model.Reason;
 import org.Cry_Legende.sHSkins.model.SkinData;
 import org.Cry_Legende.sHSkins.storage.SkinDatabase;
+import org.bukkit.Bukkit;
 import org.slf4j.Logger;
 
-import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
@@ -82,15 +82,15 @@ public final class SkinRegistry {
     }
 
     /**
-     * Par pseudo, sans tenir compte des majuscules. Un skin repris d'un ancien fichier n'a pas encore de pseudo :
-     * il est retrouve par l'UUID offline du pseudo, celui de tout le reseau.
+     * Par pseudo, sans tenir compte des majuscules. Un skin repris d'un ancien fichier n'a pas encore de pseudo, et
+     * celui d'un joueur qui vient d'en changer a encore l'ancien : il est retrouve par l'UUID que le serveur lui connait.
      */
     public Optional<Entry> find(String name) {
         if (name == null || name.isBlank()) {
             return Optional.empty();
         }
         UUID uuid = byName.get(name.toLowerCase(Locale.ROOT));
-        return find(uuid != null ? uuid : offlineUuid(name));
+        return find(uuid != null ? uuid : Bukkit.getOfflinePlayer(name).getUniqueId());
     }
 
     public boolean isLoaded() {
@@ -99,11 +99,6 @@ public final class SkinRegistry {
 
     public int size() {
         return byUuid.size();
-    }
-
-    /** UUID d'un joueur sur le reseau SkyHand (mode offline) : md5 de « OfflinePlayer:pseudo ». */
-    public static UUID offlineUuid(String name) {
-        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
     }
 
     void merge(Entry incoming) {

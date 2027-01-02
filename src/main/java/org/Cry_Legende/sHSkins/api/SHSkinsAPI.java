@@ -72,11 +72,16 @@ public final class SHSkinsAPI {
      * @param name pseudo du joueur, ou null si seul l'UUID est connu
      */
     public static PlayerProfile createProfile(UUID uuid, String name) {
-        UUID id = uuid != null ? uuid : (name != null ? SkinRegistry.offlineUuid(name) : null);
+        UUID id = uuid != null || name == null ? uuid : idOf(name);
         Optional<SkinData> skin = getSkin(id).or(() -> getSkin(name));
         PlayerProfile profile = Bukkit.createProfile(id, name);
         skin.ifPresent(s -> profile.setProperty(new ProfileProperty(TEXTURES, s.value(), s.signature())));
         return profile;
+    }
+
+    /** Un pseudo vide (variable sans valeur dans un menu) donne la tete par defaut, pas une erreur. */
+    private static UUID idOf(String name) {
+        return name.isBlank() ? new UUID(0, 0) : Bukkit.getOfflinePlayer(name).getUniqueId();
     }
 
     /** Tete du joueur avec son skin. */
