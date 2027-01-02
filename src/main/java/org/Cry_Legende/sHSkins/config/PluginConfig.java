@@ -6,7 +6,11 @@ import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Valeurs de config.yml. Les champs sont lus a chaque connexion par les services qui gardent cet objet : un
@@ -26,6 +30,7 @@ public class PluginConfig {
     private volatile boolean debug;
     private volatile int skinCooldownSeconds;
     private volatile int loginWaitMillis;
+    private volatile Set<String> loginServers;
     private volatile SkinDatabase.Settings database;
 
     public PluginConfig(Path dataFolder, Logger logger) {
@@ -74,6 +79,8 @@ public class PluginConfig {
         this.skinCooldownSeconds = integer(root, "skin-cooldown-seconds", 10);
         // Plus bas, tout le monde entrerait avec son dernier skin ; plus haut, un skin ferait attendre un joueur
         this.loginWaitMillis = Math.clamp(integer(root, "connexion-attente-millisecondes", 300), 100, 3000);
+        this.loginServers = root.get("serveurs-de-connexion") instanceof List<?> l
+            ? l.stream().map(n -> String.valueOf(n).toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet()) : Set.of("login");
         Map<String, Object> db = section(root, "base-de-donnees");
         this.database = new SkinDatabase.Settings(
             string(db, "url", "jdbc:mariadb://127.0.0.1:3306/Global"),
@@ -100,6 +107,11 @@ public class PluginConfig {
     private static int integer(Map<String, Object> map, String key, int def) {
         Object v = map.get(key);
         return (v instanceof Number n) ? n.intValue() : def;
+    }
+
+    /** Serveurs où un joueur n'a pas encore prouvé qui il est, en minuscules. */
+    public Set<String> getLoginServers() {
+        return loginServers;
     }
 
     public String getApiUrl() {

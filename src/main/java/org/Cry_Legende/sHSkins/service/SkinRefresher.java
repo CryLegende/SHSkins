@@ -262,10 +262,9 @@ public final class SkinRefresher {
 
     @Subscribe
     public void onServerPostConnect(ServerPostConnectEvent event) {
-        // le premier serveur est celui de la connexion : le mot de passe n'y est pas encore donné, l'avis attend le suivant
-        if (event.getPreviousServer() != null) {
-            warn(event.getPlayer());
-        }
+        // sur le serveur de connexion, le mot de passe n'est pas encore donné : l'avis attend le suivant
+        event.getPlayer().getCurrentServer().map(s -> s.getServerInfo().getName().toLowerCase(Locale.ROOT))
+            .filter(s -> !plugin.getPluginConfig().getLoginServers().contains(s)).ifPresent(s -> warn(event.getPlayer()));
         wearArrived(event.getPlayer());
     }
 
